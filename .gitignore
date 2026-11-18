@@ -3,3 +3,6 @@
 /.idea/
 /.junie/
 /documents/
+.env
+.env.*
+!.env.example
