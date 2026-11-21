@@ -10,4 +10,12 @@ router.get('/health', (req, res) => {
     res.json({ ok: true });
 });
 
+// Mount public auth routes (signup, login, logout, /me) before requireAuth
+const authRouter = require('./auth');
+router.use('/auth', authRouter);
+
+// All routes mounted after this point require authentication
+const requireAuth = require('../middleware/requireAuth');
+router.use(requireAuth);
+
 module.exports = router;
