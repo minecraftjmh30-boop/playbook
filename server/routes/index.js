@@ -26,4 +26,8 @@ router.use('/huddles', huddlesRouter);
 const invitationsRouter = require('./invitations');
 router.use('/invitations', invitationsRouter);
 
+// User schedule routes (authenticated)
+const scheduleRouter = require('./schedule');
+router.use('/schedule', scheduleRouter);
+
 module.exports = router;

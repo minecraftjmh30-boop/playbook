@@ -126,11 +126,11 @@ import { auth } from '../../core/auth.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
 import { HuddleApi } from '../../api/HuddleApi.js';
 import { MessageApi } from '../../api/MessageApi.js';
+import { ScheduleApi } from '../../api/ScheduleApi.js';
 import { ApiError } from '../../api/ApiError.js';
 import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
 import { ScheduleOverlay } from '../../models/ScheduleOverlay.js';
-import { Schedule } from '../../collections/Schedule.js';
 import ScheduleCalendar from '../../components/schedule/ScheduleCalendar.vue';
 import HuddleParticipants from '../../components/huddle/HuddleParticipants.vue';
 import HuddleDetails from '../../components/huddle/HuddleDetails.vue';
@@ -184,11 +184,12 @@ export default {
             // Schedule preview data
             today: new Date(),
             currentMonthView: new Date(),
-            schedules: {},
+            schedulesByUser: {},
 
             // API instances
             huddleApi: new HuddleApi(),
-            messageApi: new MessageApi()
+            messageApi: new MessageApi(),
+            scheduleApi: new ScheduleApi()
         };
     },
 
@@ -200,28 +201,20 @@ export default {
         calendar() {
             if (!this.huddle) {
                 const range = new DateRange(null, null);
-                return new CalendarMonth(this.currentMonthView, { range, schedule: this.schedules, today: this.today });
+                return new CalendarMonth(this.currentMonthView, { range, schedule: this.schedulesByUser, today: this.today });
             }
             const range = new DateRange(this.huddle.startDate, this.huddle.endDate);
-            return new CalendarMonth(this.currentMonthView, { range, schedule: this.schedules, today: this.today });
+            return new CalendarMonth(this.currentMonthView, { range, schedule: this.schedulesByUser, today: this.today });
         },
 
         /**
          * Build the schedule overlay once and reuse it for all calendar cells.
+         * Uses schedules loaded from the API via ScheduleApi.forHuddle().
          * @returns {ScheduleOverlay}
          */
         overlay() {
             if (!this.huddle) return new ScheduleOverlay({});
-            const schedulesByUser = {};
-            const participantIds = this.huddle.allParticipantIds;
-            participantIds.forEach(pid => {
-                const scheduleKey = `schedule_${pid}`;
-                const raw = store.schedules[scheduleKey];
-                if (raw) {
-                    schedulesByUser[pid] = raw instanceof Schedule ? raw : new Schedule(raw);
-                }
-            });
-            return new ScheduleOverlay(schedulesByUser);
+            return new ScheduleOverlay(this.schedulesByUser);
         }
     },
 
@@ -300,6 +293,9 @@ export default {
 
                 // Load messages
                 await this.loadMessages();
+
+                // Load participant schedules for the overlay
+                await this.loadSchedules();
 
                 // Start polling for new messages
                 this.startPolling();
@@ -547,6 +543,21 @@ export default {
         },
 
         /**
+         * Load participant schedules from the API for the availability overlay.
+         */
+        async loadSchedules() {
+            if (!this.huddle) return;
+            try {
+                this.schedulesByUser = await this.scheduleApi.forHuddle(this.huddle.id);
+            } catch (err) {
+                // Silently fail — overlay will just be empty
+                if (err instanceof ApiError && err.status !== 403 && err.status !== 404) {
+                    this.toast.error('Failed to load schedules.');
+                }
+            }
+        },
+
+        /**
          * Schedule methods
          */
         changeMonth(offset) {
@@ -567,6 +578,12 @@ export default {
                     d.name = this.huddle.nameOf(d.participant);
                 });
             }
+            // Order rows: free people first (§2.4 framing)
+            details.sort((a, b) => {
+                if (a.mode === 'free' && b.mode !== 'free') return -1;
+                if (a.mode !== 'free' && b.mode === 'free') return 1;
+                return 0;
+            });
             this.$refs.scheduleOverlay.open({
                 dateKey: day.dateKey,
                 title: `Schedule for ${this.formatDate(day.dateKey)}`,

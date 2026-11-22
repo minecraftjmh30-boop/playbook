@@ -126,6 +126,33 @@ router.post('/join', async (req, res) => {
 router.use('/:id/messages', messagesRouter);
 
 /**
+ * GET /huddles/:id/schedules — Get schedules for huddle participants and pending invitees.
+ * Members only. Returns { [userId]: entries[] } keyed by user ID.
+ */
+router.get('/:id/schedules', async (req, res) => {
+    const huddle = await loadHuddle(req.params.id);
+    assertMember(huddle, req.user);
+
+    // Collect all participant and pending invitee IDs
+    const userIds = new Set();
+    if (huddle.owner) userIds.add(huddle.owner.toString());
+    (huddle.participants || []).forEach((p) => userIds.add(p.toString()));
+    (huddle.pendingInvites || []).forEach((p) => userIds.add(p.toString()));
+
+    // Fetch schedules for all these users
+    const Schedule = require('../models/Schedule');
+    const schedules = await Schedule.find({ user: { $in: Array.from(userIds) } });
+
+    // Build the result object keyed by user ID
+    const result = {};
+    for (const schedule of schedules) {
+        result[schedule.user.toString()] = schedule.entries || [];
+    }
+
+    res.json(result);
+});
+
+/**
  * GET /huddles/:id — Get a single huddle by ID. Members only.
  */
 router.get('/:id', async (req, res) => {

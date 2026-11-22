@@ -1,11 +1,29 @@
 <template>
     <main class="container my-4 flex-grow-1">
-        <ScheduleTools :mode="mode" @set-mode="setMode"></ScheduleTools>
-        <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
-        <section class="row justify-content-center gap-2 mt-4">
-            <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
-            <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" @click="saveSchedule">Save</button>
-        </section>
+        <!-- Loading skeleton: 7-column grid of SkeletonBlocks -->
+        <template v-if="status === 'loading'">
+            <div class="row mb-4">
+                <div v-for="i in 7" :key="i" class="col">
+                    <SkeletonBlock width="100%" height="2rem" shape="rect" class="mb-2" />
+                </div>
+            </div>
+            <div class="row">
+                <div v-for="i in 28" :key="i" class="col">
+                    <SkeletonBlock width="100%" height="3rem" shape="rect" class="mb-2" />
+                </div>
+            </div>
+        </template>
+        <template v-else>
+            <ScheduleTools :mode="mode" :saving="saving" @set-mode="setMode"></ScheduleTools>
+            <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
+            <section class="row justify-content-center gap-2 mt-4">
+                <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
+                <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" :disabled="!dirty || saving" @click="saveSchedule">
+                    <span v-if="saving" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                    Save
+                </button>
+            </section>
+        </template>
     </main>
     <TimeRangeModal :show="showTimeModal" :modal-data="modalData" @close="closeModal" @save="saveTime"></TimeRangeModal>
 </template>
@@ -16,16 +34,28 @@ import { computed, inject } from 'vue';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
 import { auth } from '../../core/auth.js';
+import { ScheduleApi } from '../../api/ScheduleApi.js';
+import { ApiError } from '../../api/ApiError.js';
 import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
 import { Schedule } from '../../collections/Schedule.js';
 import ScheduleTools from '../../components/schedule/ScheduleTools.vue';
 import ScheduleCalendar from '../../components/schedule/ScheduleCalendar.vue';
 import TimeRangeModal from '../../components/modals/TimeRangeModal.vue';
+import SkeletonBlock from '../../components/skeleton/SkeletonBlock.vue';
+
+const scheduleApi = new ScheduleApi();
 
 export default {
     name: 'SchedulePage',
-    components: { ScheduleTools, ScheduleCalendar, TimeRangeModal },
+
+    /**
+     * The schedule page loads the user's schedule from the API into a working copy.
+     * Edits modify the working copy only; Save writes to the API and the store.
+     * Leaving without saving discards changes. The `dirty` flag tracks unsaved changes.
+     */
+
+    components: { ScheduleTools, ScheduleCalendar, TimeRangeModal, SkeletonBlock },
     setup() {
         const toast = inject(ToastKey);
         /**
@@ -46,15 +76,27 @@ export default {
                 mode: 'free',
                 startTime: '',
                 endTime: ''
-            }
+            },
+            // Loading state
+            status: 'loading',
+            // Working copy — only Save writes this to the API
+            workingCopy: new Schedule(),
+            // Whether the working copy differs from what was last saved
+            dirty: false,
+            // Save in-flight flag
+            saving: false
         };
     },
-    async mounted() {
-        // Schedule is loaded from the store; it starts empty until commit 19
+    created() {
+        this.loadSchedule();
     },
     computed: {
+        /**
+         * The working copy schedule used for all edits.
+         * @returns {Schedule}
+         */
         schedules() {
-            return store.schedule;
+            return this.workingCopy;
         },
         calendar() {
             // SchedulePage can't go before the current month
@@ -64,9 +106,45 @@ export default {
         }
     },
     methods: {
+        /**
+         * Load the user's schedule from the API into the working copy and store.
+         */
+        async loadSchedule() {
+            this.status = 'loading';
+            try {
+                const schedule = await scheduleApi.get();
+                this.workingCopy = schedule;
+                store.schedule = schedule;
+                store.status.schedule = 'ready';
+                this.status = 'ready';
+                this.dirty = false;
+            } catch (err) {
+                if (err instanceof ApiError && err.isUnauthorized) {
+                    return;
+                }
+                store.status.schedule = 'error';
+                this.status = 'ready';
+            }
+        },
+
+        /**
+         * Save the working copy to the API and update the store.
+         * The Save button is disabled when clean (no unsaved changes).
+         */
         async saveSchedule() {
-            // Schedule will be saved via API in commit 19; for now just toast
-            this.toast.success('Schedule saved successfully!');
+            if (!this.dirty || this.saving) return;
+            this.saving = true;
+            try {
+                const saved = await scheduleApi.save(this.workingCopy);
+                store.schedule = saved;
+                store.status.schedule = 'ready';
+                this.dirty = false;
+                this.toast.success('Schedule saved successfully!');
+            } catch (err) {
+                this.toast.error('Failed to save schedule.');
+            } finally {
+                this.saving = false;
+            }
         },
         changeMonth(offset) {
             const newCalendar = this.calendar.shift(offset);
@@ -80,6 +158,7 @@ export default {
 
             if (this.mode === 'remove') {
                 this.schedules.remove(dayObj.dateKey);
+                this.dirty = true;
             } else if (this.mode) {
                 // Quick action: Apply mode directly to the day
                 this.schedules.set(dayObj.dateKey, {
@@ -87,6 +166,7 @@ export default {
                     startTime: '',
                     endTime: ''
                 });
+                this.dirty = true;
             } else {
                 // Open modal for detailed time setting
                 this.openTimeModal(dayObj);
@@ -116,10 +196,12 @@ export default {
                 startTime: this.modalData.startTime,
                 endTime: this.modalData.endTime
             });
+            this.dirty = true;
             this.closeModal();
         },
         resetSchedule() {
-            this.schedules.clear();
+            this.workingCopy = new Schedule();
+            this.dirty = true;
         }
     }
 };
