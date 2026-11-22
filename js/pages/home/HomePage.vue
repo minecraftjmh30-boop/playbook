@@ -34,11 +34,12 @@
 </template>
 
 <script>
-import { getCookie, sanitizeInput } from '../../core/utils.js';
-import { inject } from 'vue';
+import { sanitizeInput } from '../../core/utils.js';
+import { computed, inject } from 'vue';
 import { useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
+import { auth } from '../../core/auth.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
 import AppHero from '../../components/main/AppHero.vue';
 import HuddleCard from '../../components/huddle/HuddleCard.vue';
@@ -52,14 +53,18 @@ export default {
     setup() {
         const toast = inject(ToastKey);
         const router = useRouter();
-        return { toast, router };
+        /**
+         * Current user ID from the auth state, or null if signed out.
+         * @returns {string|null}
+         */
+        const currentUser = computed(() => auth.user ? auth.user.id : null);
+        return { toast, router, currentUser };
     },
     data() {
         return {
             showChoiceModal: false,
             showJoinModal: false,
             joinCode: '',
-            currentUser: getCookie('currentUser') || null,
             showMyHuddlesOnly: false,
             searchQuery: ''
         };

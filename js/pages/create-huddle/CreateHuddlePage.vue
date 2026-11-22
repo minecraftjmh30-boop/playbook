@@ -41,11 +41,12 @@
 </template>
 
 <script>
-import { getCookie, sanitizeInput } from '../../core/utils.js';
-import { inject } from 'vue';
+import { sanitizeInput } from '../../core/utils.js';
+import { computed, inject } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
+import { auth } from '../../core/auth.js';
 import { Huddle } from '../../models/Huddle.js';
 
 export default {
@@ -54,18 +55,22 @@ export default {
         const toast = inject(ToastKey);
         const route = useRoute();
         const router = useRouter();
-        return { toast, route, router };
+        /**
+         * Current user ID from the auth state, or null if signed out.
+         * @returns {string|null}
+         */
+        const currentUser = computed(() => auth.user ? auth.user.id : null);
+        return { toast, route, router, currentUser };
     },
     data() {
         const rawId = this.route.query.id;
-        const editId = rawId ? Number(rawId) : null;
 
-        const existingHuddle = (editId !== null && !isNaN(editId))
-            ? store.huddles.findById(editId)
+        const existingHuddle = rawId
+            ? store.huddles.findById(rawId)
             : null;
 
         return {
-            editId: editId,
+            editId: rawId,
             huddle: existingHuddle ? existingHuddle.clone() : new Huddle(),
             formErrors: {
                 name: '',
@@ -93,7 +98,7 @@ export default {
                 return;
             }
 
-            const currentUser = getCookie('currentUser') || 'Anonymous';
+            const currentUser = this.currentUser || 'Anonymous';
 
             // Sanitize inputs
             const sanitizedName = sanitizeInput(this.huddle.name.trim());

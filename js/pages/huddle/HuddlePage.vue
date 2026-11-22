@@ -28,14 +28,14 @@
 </template>
 
 <script>
-import { getCookie, buildParticipantsDisplay, formatDate } from '../../core/utils.js';
-import { inject } from 'vue';
+import { formatDate } from '../../core/utils.js';
+import { computed, inject } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
+import { auth } from '../../core/auth.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
 import { Huddle } from '../../models/Huddle.js';
-import { User } from '../../models/User.js';
 import { Invitation } from '../../models/Invitation.js';
 import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
@@ -56,14 +56,18 @@ export default {
         const toast = inject(ToastKey);
         const route = useRoute();
         const router = useRouter();
-        return { toast, route, router, formatDate };
+        /**
+         * Current user ID from the auth state, or null if signed out.
+         * @returns {string|null}
+         */
+        const currentUser = computed(() => auth.user ? auth.user.id : null);
+        return { toast, route, router, formatDate, currentUser };
     },
     data() {
         const idParam = this.route.query.id || this.route.query.code;
 
         // Look up by id first, then by code
-        const idParamNumber = idParam ? Number(idParam) : null;
-        let huddleData = store.huddles.findById(idParamNumber)
+        let huddleData = store.huddles.findById(idParam)
             || store.huddles.findByCode(idParam)
             || new Huddle({
                 name: 'Huddle Not Found',
@@ -73,18 +77,19 @@ export default {
                 status: 'Offline'
             });
 
-        const currentUser = getCookie('currentUser');
-
         // If accessing via code, use the collection join method
-        if (idParam && huddleData.code === idParam && currentUser && huddleData.name !== 'Huddle Not Found') {
-            const result = store.huddles.joinByCode(idParam, currentUser);
+        if (idParam && huddleData.code === idParam && this.currentUser && huddleData.name !== 'Huddle Not Found') {
+            const result = store.huddles.joinByCode(idParam, this.currentUser);
             if (result.huddle) {
                 huddleData = result.huddle;
             }
         }
 
         // Build participants list from huddle data
-        const participants = buildParticipantsDisplay(huddleData.participants);
+        const participants = huddleData.participants.map(id => ({
+            name: id,
+            id: id
+        }));
 
         // Initialize currentMonthView to the huddle's start month if available, otherwise current month
         let initialMonthView = new Date();
@@ -97,7 +102,6 @@ export default {
             // Huddle data
             huddle: huddleData,
             participants,
-            currentUser,
             pendingInviteIds: huddleData.pendingInvites || [],
 
             // Schedule preview data
@@ -114,7 +118,7 @@ export default {
     computed: {
         // Combine regular participants with pending invitees for display
         allParticipants() {
-            return buildParticipantsDisplay(this.huddle.allParticipantIds);
+            return this.huddle.allParticipantIds.map(id => ({ name: id, id }));
         },
         calendar() {
             const range = new DateRange(this.huddle.startDate, this.huddle.endDate);
@@ -213,13 +217,11 @@ export default {
                 onTogglePlanned: (dateKey) => this.selectDateAsPlanned(dateKey)
             });
         },
-        // Load friends for current user using the User model
-        async loadFriends() {
-            try {
-                const user = await User.load(this.currentUser);
-                this.friends = user.searchFriends('');
-            } catch (e) {
-                console.warn('Failed to load friends:', e);
+        // Load friends for current user from auth state
+        loadFriends() {
+            if (auth.user) {
+                this.friends = auth.user.searchFriends('');
+            } else {
                 this.friends = [];
             }
         },

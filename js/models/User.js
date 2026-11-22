@@ -113,26 +113,4 @@ export class User extends BaseModel {
         });
     }
 
-    /**
-     * Load a user from the debug JSON endpoint.
-     * Replaces the duplicated fetch logic in ProfilePage and HuddlePage.
-     * (Removed in commit 08 when real login replaces debug logins.)
-     * @param {string} userId - User ID to load.
-     * @returns {Promise<User>}
-     */
-    static async load(userId) {
-        const response = await fetch(`/debug/debugLogins/${userId}/userInfo.json`);
-        if (!response.ok) {
-            throw new Error(`Failed to fetch user info for ${userId}`);
-        }
-        const data = await response.json();
-        return new User({
-            id: userId,
-            name: data.name,
-            email: data.email,
-            dateJoined: data.dateJoined,
-            friendCode: data.friendCode,
-            friends: data.friends || []
-        });
-    }
 }

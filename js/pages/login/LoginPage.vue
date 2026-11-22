@@ -1,36 +1,57 @@
 <template>
-    <main class="container flex-grow-1">
-        <header><h1>Welcome!</h1></header>
-        <form @submit.prevent="handleSubmit" novalidate>
+    <main class="flex-grow-1">
+        <AuthForm
+            title="Welcome back!"
+            :error="serverError"
+            :loading="loading"
+            submit-label="Login"
+            @submit="handleSubmit"
+        >
             <div class="mb-3">
-                <label class="form-label">Email</label>
-                <input type="email" class="form-control" :class="{'is-invalid': submitted && formErrors.email, 'is-valid': submitted && !formErrors.email && email}" v-model="email" required placeholder="Enter your email">
+                <label for="email" class="form-label">Email</label>
+                <input
+                    type="email"
+                    class="form-control"
+                    :class="{ 'is-invalid': submitted && formErrors.email, 'is-valid': submitted && !formErrors.email && email }"
+                    id="email"
+                    v-model="email"
+                    required
+                    placeholder="Enter your email"
+                >
                 <div class="invalid-feedback">{{ formErrors.email }}</div>
             </div>
-            <div class="mb-3">
-                <label class="form-label">Password</label>
-                <input type="password" class="form-control" :class="{'is-invalid': submitted && formErrors.password, 'is-valid': submitted && !formErrors.password && password}" v-model="password" required placeholder="Enter your password">
-                <div class="invalid-feedback">{{ formErrors.password }}</div>
-            </div>
-            <button type="submit" class="btn btn-primary w-100 mb-2" id="login">Login</button>
-            <div class="text-center my-2">OR</div>
-            <button type="button" class="btn btn-outline-secondary w-100" id="signup" @click="handleSignup">Sign-Up</button>
-        </form>
+
+            <PasswordField
+                v-model="password"
+                label="Password"
+                :error="submitted && formErrors.password"
+                autocomplete="current-password"
+                placeholder="Enter your password"
+            />
+
+            <template #footer>
+                <p class="mb-0">Don't have an account? <router-link to="/signup">Sign up</router-link></p>
+            </template>
+        </AuthForm>
     </main>
 </template>
 
 <script>
-import { sanitizeInput, setCookie, getUserIdByEmail } from '../../core/utils.js';
+import { useRoute, useRouter } from 'vue-router';
 import { inject } from 'vue';
-import { useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
+import { login } from '../../core/auth.js';
+import AuthForm from '../../components/auth/AuthForm.vue';
+import PasswordField from '../../components/auth/PasswordField.vue';
 
 export default {
     name: 'LoginPage',
+    components: { AuthForm, PasswordField },
     setup() {
         const toast = inject(ToastKey);
+        const route = useRoute();
         const router = useRouter();
-        return { toast, router };
+        return { toast, route, router };
     },
     data() {
         return {
@@ -40,14 +61,16 @@ export default {
                 email: '',
                 password: ''
             },
-            submitted: false
+            serverError: '',
+            submitted: false,
+            loading: false
         };
     },
     methods: {
         validateForm() {
             let isValid = true;
             this.formErrors = { email: '', password: '' };
-            
+
             // Validate email
             if (!this.email || !this.email.trim()) {
                 this.formErrors.email = 'Email is required.';
@@ -56,42 +79,38 @@ export default {
                 this.formErrors.email = 'Please enter a valid email.';
                 isValid = false;
             }
-            
+
             // Validate password
             if (!this.password) {
                 this.formErrors.password = 'Password is required.';
                 isValid = false;
             }
-            
+
             return isValid;
         },
-        handleSubmit() {
+        async handleSubmit() {
             this.submitted = true;
-            
+            this.serverError = '';
+
             if (!this.validateForm()) {
-                this.toast.error('Please fill in all fields correctly.');
                 return;
             }
-            
-            // Sanitize email
-            const sanitizedEmail = sanitizeInput(this.email.trim());
-            console.log('Logging in with:', sanitizedEmail);
-            
-            // Map email to user ID and store in cookie
-            const userId = getUserIdByEmail(sanitizedEmail);
-            if (userId) {
-                setCookie('currentUser', userId);
-                this.toast.success(`Logged in as ${userId}`);
-            } else {
-                // Fallback: use email if user ID not found
-                setCookie('currentUser', sanitizedEmail);
-                this.toast.success(`Logged in as ${sanitizedEmail}`);
+
+            this.loading = true;
+            try {
+                await login(this.email.trim(), this.password);
+                // Redirect to the original path if it starts with a single /
+                const redirect = this.route.query.redirect;
+                if (redirect && typeof redirect === 'string' && /^\/(?!\/)/.test(redirect)) {
+                    this.router.push(redirect);
+                } else {
+                    this.router.push('/');
+                }
+            } catch (err) {
+                this.serverError = err.message || 'Incorrect email or password.';
+            } finally {
+                this.loading = false;
             }
-            
-            this.router.push('/');
-        },
-        handleSignup() {
-            this.toast.info('Signup feature coming soon!');
         }
     }
 };

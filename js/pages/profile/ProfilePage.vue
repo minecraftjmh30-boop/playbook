@@ -63,14 +63,12 @@
 </template>
 
 <script>
-import { getCookie, sanitizeInput } from '../../core/utils.js';
-import { inject } from 'vue';
+import { sanitizeInput } from '../../core/utils.js';
+import { computed, inject } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
-import { logout } from '../../core/auth.js';
-import { User } from '../../models/User.js';
-import { Invitation } from '../../models/Invitation.js';
+import { auth, logout } from '../../core/auth.js';
 import ProfileInfo from '../../components/profile/ProfileInfo.vue';
 import ProfileFriends from '../../components/profile/ProfileFriends.vue';
 import ProfileSettings from '../../components/profile/ProfileSettings.vue';
@@ -83,12 +81,17 @@ export default {
         const toast = inject(ToastKey);
         const route = useRoute();
         const router = useRouter();
-        return { toast, route, router };
+        /**
+         * Current user ID from the auth state, or null if signed out.
+         * @returns {string|null}
+         */
+        const currentUser = computed(() => auth.user ? auth.user.id : null);
+        return { toast, route, router, currentUser };
     },
     data() {
         return {
             userInfo: {
-                name: 'Loading...',
+                name: '',
                 email: '',
                 dateJoined: ''
             },
@@ -103,9 +106,9 @@ export default {
         };
     },
     async mounted() {
-        await this.loadUserData();
-        await this.loadHuddleData();
-        
+        this.loadUserData();
+        this.loadHuddleData();
+
         // Handle initial hash in URL
         if (this.route.hash) {
             const targetId = this.route.hash.substring(1);
@@ -117,48 +120,39 @@ export default {
         }
     },
     methods: {
-        async loadUserData() {
-            const userId = getCookie('currentUser') || 'User1';
-            try {
-                const user = await User.load(userId);
+        loadUserData() {
+            if (auth.user) {
                 this.userInfo = {
-                    name: user.name,
-                    email: user.email,
-                    dateJoined: user.dateJoined
+                    name: auth.user.name,
+                    email: auth.user.email,
+                    dateJoined: auth.user.dateJoined
                 };
-                this.friendCode = user.friendCode;
-                this.friends = user.searchFriends('');
-            } catch (error) {
-                console.error('Error loading user data:', error);
-                this.userInfo = {
-                    name: 'Error loading user',
-                    email: '',
-                    dateJoined: ''
-                };
+                this.friendCode = auth.user.friendCode;
+                this.friends = auth.user.searchFriends('');
             }
         },
-        async loadHuddleData() {
-            const userId = getCookie('currentUser') || 'User1';
+        loadHuddleData() {
+            if (this.currentUser) {
+                // Huddles where user is a participant
+                this.myHuddles = store.huddles.forMember(this.currentUser);
 
-            // Huddles where user is a participant
-            this.myHuddles = store.huddles.forMember(userId);
-
-            // Pending invitations for this user
-            this.pendingInvitations = store.invitations.forUser(userId);
+                // Pending invitations for this user
+                this.pendingInvitations = store.invitations.forUser(this.currentUser);
+            }
         },
         async acceptInvitation(invitation) {
             const huddle = store.huddles.findById(invitation.huddleId);
             if (huddle) {
                 invitation.accept(store.huddles);
                 this.removeInvitation(invitation);
-                await this.loadHuddleData();
+                this.loadHuddleData();
                 this.toast.success(`You accepted the invitation to "${huddle.name}".`);
             }
         },
         async declineInvitation(invitation) {
             invitation.decline(store.huddles);
             this.removeInvitation(invitation);
-            await this.loadHuddleData();
+            this.loadHuddleData();
             this.toast.info('Invitation declined.');
         },
         removeInvitation(invitation) {
@@ -171,18 +165,19 @@ export default {
                 return;
             }
 
-            const userId = getCookie('currentUser') || 'User1';
-            const { huddle, joined } = store.huddles.joinByCode(code, userId);
-            if (huddle) {
-                this.joinHuddleCode = '';
-                await this.loadHuddleData();
-                if (joined) {
-                    this.toast.success(`Joined "${huddle.name}"!`);
+            if (this.currentUser) {
+                const { huddle, joined } = store.huddles.joinByCode(code, this.currentUser);
+                if (huddle) {
+                    this.joinHuddleCode = '';
+                    this.loadHuddleData();
+                    if (joined) {
+                        this.toast.success(`Joined "${huddle.name}"!`);
+                    } else {
+                        this.toast.info('You are already a member of this huddle.');
+                    }
                 } else {
-                    this.toast.info('You are already a member of this huddle.');
+                    this.toast.error('Invalid huddle code!');
                 }
-            } else {
-                this.toast.error('Invalid huddle code!');
             }
         },
         removeFriend(id) {
@@ -218,7 +213,7 @@ export default {
             const ref = this.$refs[sectionId];
             if (ref) {
                 ref.scrollIntoView({behavior: 'smooth', block: 'start'});
-                window.history.pushState(null, '', `#${sectionId}`);
+                this.router.replace({ hash: '#' + sectionId });
             }
         },
         async handleLogout() {

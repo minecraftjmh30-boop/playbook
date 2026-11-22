@@ -11,10 +11,11 @@
 </template>
 
 <script>
-import { getCookie, getDateKey } from '../../core/utils.js';
-import { inject } from 'vue';
+import { getDateKey } from '../../core/utils.js';
+import { computed, inject } from 'vue';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
+import { auth } from '../../core/auth.js';
 import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
 import { Schedule } from '../../collections/Schedule.js';
@@ -27,7 +28,12 @@ export default {
     components: { ScheduleTools, ScheduleCalendar, TimeRangeModal },
     setup() {
         const toast = inject(ToastKey);
-        return { toast };
+        /**
+         * Current user ID from the auth state, or null if signed out.
+         * @returns {string|null}
+         */
+        const currentUser = computed(() => auth.user ? auth.user.id : null);
+        return { toast, currentUser };
     },
     data() {
         return {
@@ -40,15 +46,16 @@ export default {
                 mode: 'free',
                 startTime: '',
                 endTime: ''
-            },
-            // Mock data for schedules
-            schedules: new Schedule()
+            }
         };
     },
     async mounted() {
-        await this.loadSchedule();
+        // Schedule is loaded from the store; it starts empty until commit 19
     },
     computed: {
+        schedules() {
+            return store.schedule;
+        },
         calendar() {
             // SchedulePage can't go before the current month
             const startOfThisMonth = new Date(this.today.getFullYear(), this.today.getMonth(), 1);
@@ -57,38 +64,9 @@ export default {
         }
     },
     methods: {
-        async loadSchedule() {
-            const userId = getCookie('currentUser') || 'User1';
-            const storageKey = `schedule_${userId}`;
-
-            // Check store first
-            if (store.schedules[storageKey]) {
-                this.schedules = store.schedules[storageKey];
-                return;
-            }
-
-            // Load from CSV if not in store
-            const url = `/debug/debugLogins/${userId}/schedule.csv`;
-            try {
-                const response = await fetch(url);
-                if (response.ok) {
-                    const text = await response.text();
-                    this.schedules = Schedule.fromCSV(text, this.today);
-                    store.schedules[storageKey] = this.schedules;
-// localStorage disabled - store.schedules is reactive
-                }
-            } catch (e) {
-                console.warn('CSV fetch failed, starting with empty schedule.');
-            }
-        },
         async saveSchedule() {
-            const userId = getCookie('currentUser') || 'User1';
-            const storageKey = `schedule_${userId}`;
-
-            store.schedules[storageKey] = this.schedules;
-// localStorage disabled - store.schedules is reactive
+            // Schedule will be saved via API in commit 19; for now just toast
             this.toast.success('Schedule saved successfully!');
-            console.log('Simulated upload to schedule.csv:', this.schedules.toPlain());
         },
         changeMonth(offset) {
             const newCalendar = this.calendar.shift(offset);
