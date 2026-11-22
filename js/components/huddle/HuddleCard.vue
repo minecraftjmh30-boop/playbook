@@ -8,17 +8,18 @@
                 </div>
                 <p class="card-text text-muted">{{ huddle.description }}</p>
                 <div class="mb-2 small text-muted">
-                    <span>Participants: {{ huddle.participants ? huddle.participants.length : 1 }}</span>
-                    <span v-if="huddle.owner" class="ms-2">Owner: {{ huddle.owner }}</span>
+                    <span><i class="bi bi-geo-alt"></i> {{ huddle.location }}</span>
+                    <span class="ms-2"><i class="bi bi-people"></i> {{ huddle.participants ? huddle.participants.length : 0 }}</span>
+                    <span v-if="huddle.owner" class="ms-2">Owner: {{ huddle.nameOf(huddle.owner) }}</span>
                 </div>
                 <div class="d-flex justify-content-between">
                     <router-link :to="{ path: '/huddle', query: { id: huddle.id } }" class="btn btn-primary btn-sm">Go to Huddle</router-link>
                     <div>
-                        <template v-if="currentUser && currentUser === huddle.owner">
+                        <template v-if="currentUser && huddle.isOwner(currentUser)">
                             <button class="btn btn-warning btn-sm me-1" @click="$emit('edit', huddle)">Edit</button>
                             <button class="btn btn-danger btn-sm" @click="$emit('delete', huddle.id)">Delete</button>
                         </template>
-                        <button v-else-if="currentUser && huddle.participants && huddle.participants.includes(currentUser)" class="btn btn-outline-danger btn-sm" @click="$emit('leave', huddle)">Leave</button>
+                        <button v-else-if="currentUser && huddle.isMember(currentUser)" class="btn btn-outline-danger btn-sm" @click="$emit('leave', huddle)">Leave</button>
                     </div>
                 </div>
             </div>
