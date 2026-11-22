@@ -1,3 +1,22 @@
+// 1. Our variable overrides — must come before Bootstrap and Bootswatch.
+@import 'variables';
+
+// 2. Bootswatch Lumen theme variables — layered after ours so our !default-free
+//    assignments win, while Lumen's own overrides still apply to everything else.
+@import 'bootswatch/dist/lumen/variables';
+
+// 3. Bootstrap core SCSS.
+@import 'bootstrap/scss/bootstrap';
+
+// 4. Bootswatch Lumen theme styles.
+@import 'bootswatch/dist/lumen/bootswatch';
+
+// 5. Our custom partials.
+@import 'mixins';
+@import 'skeleton';
+@import 'hero';
+
+// 6. Existing app-level rules.
 .hidden {
     visibility: hidden;
 }

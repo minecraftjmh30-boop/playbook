@@ -13,6 +13,17 @@ export default defineConfig({
             '/api': 'http://localhost:3000'
         }
     },
+    css: {
+        preprocessorOptions: {
+            scss: {
+                // Suppress deprecation warnings that come from Bootstrap/Bootswatch,
+                // not from our own code. These are listed explicitly so new warnings
+                // in our code are still visible.
+                quietDeps: true,
+                silenceDeprecations: ['color-functions', 'global-builtin', 'if-function', 'import']
+            }
+        }
+    },
     build: {
         outDir: 'dist',
         rollupOptions: {
