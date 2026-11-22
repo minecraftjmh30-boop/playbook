@@ -1,0 +1,15 @@
+<template>
+    <main class="flex-grow-1 d-flex align-items-center justify-content-center">
+        <div class="text-center">
+            <h1 class="display-4 mb-3">This play isn't in the playbook</h1>
+            <p class="text-muted mb-4">The page you're looking for doesn't exist or has been moved.</p>
+            <router-link to="/" class="btn btn-primary">Back to Home</router-link>
+        </div>
+    </main>
+</template>
+
+<script>
+export default {
+    name: 'NotFoundPage'
+};
+</script>

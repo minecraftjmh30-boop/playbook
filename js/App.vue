@@ -10,11 +10,12 @@
 </template>
 
 <script>
-import { computed, provide, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { computed, provide, ref, watch } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { getTheme } from './core/utils.js';
 import { ToastKey } from './core/keys.js';
 import { auth, logout, isAdmin } from './core/auth.js';
+import { resetStore } from './core/store.js';
 import AppHeader from './components/main/AppHeader.vue';
 import AppFooter from './components/main/AppFooter.vue';
 import ToastComponent from './components/ui/Toast.vue';
@@ -25,6 +26,7 @@ export default {
     components: { AppHeader, AppFooter, ToastComponent, JoinHuddleModal },
     setup() {
         const toast = ref(null);
+        const route = useRoute();
         const router = useRouter();
         const showJoinModal = ref(false);
         const joinCode = ref('');
@@ -43,10 +45,25 @@ export default {
         });
 
         /**
+         * Watch for the 'not-authorized' notice query parameter.
+         * Shows a toast and removes the query so reloading doesn't repeat it.
+         */
+        watch(() => route.query.notice, (notice) => {
+            if (notice === 'not-authorized') {
+                if (toast.value) {
+                    toast.value.warning('Not authorized');
+                }
+                router.replace({ query: {} });
+            }
+        });
+
+        /**
          * Handle logout request from the header.
+         * Resets the store so the next sign-in starts with clean data.
          */
         async function handleLogout() {
             await logout();
+            resetStore();
             router.push('/login');
         }
 
