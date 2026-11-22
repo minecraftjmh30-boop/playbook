@@ -13,28 +13,12 @@ export class HuddleCollection extends Collection {
     }
 
     /**
-     * Add a huddle, assigning an ID if missing.
-     * @param {Huddle|object} item
-     * @returns {Huddle}
-     */
-    add(item) {
-        const huddle = super.add(item);
-        if (huddle.id == null) huddle.id = this.nextId();
-        return huddle;
-    }
-
-    /** @returns {number} The next available huddle ID. */
-    nextId() {
-        return this.size ? Math.max(...this.items.map(h => h.id)) + 1 : 1;
-    }
-
-    /**
-     * Find a huddle by its numeric ID (accepts string or number).
-     * @param {number|string} id
+     * Find a huddle by its string ID.
+     * @param {string} id
      * @returns {Huddle|undefined}
      */
     findById(id) {
-        return this.find(h => h.id === Number(id));
+        return this.find(h => String(h.id) === String(id));
     }
 
     /**
@@ -66,19 +50,32 @@ export class HuddleCollection extends Collection {
 
     /**
      * Remove a huddle by its ID.
-     * @param {number} id
+     * @param {string} id
      */
     removeById(id) {
-        this.remove(h => h.id === id);
+        this.remove(h => String(h.id) === String(id));
     }
 
     /**
-     * Replace the stored huddle with the same ID (used after editing a clone).
+     * Replace by ID or add if not present.
      * @param {Huddle} huddle
      */
-    replace(huddle) {
-        const i = this.items.findIndex(h => h.id === huddle.id);
-        if (i !== -1) this.items[i] = huddle;
+    upsert(huddle) {
+        const existing = this.findById(huddle.id);
+        if (existing) {
+            const i = this.items.indexOf(existing);
+            this.items[i] = huddle;
+        } else {
+            this.items.push(huddle);
+        }
+    }
+
+    /**
+     * Replace the entire collection with the given huddles.
+     * @param {Huddle[]} huddles
+     */
+    setAll(huddles) {
+        this.items = [...huddles];
     }
 
     /**

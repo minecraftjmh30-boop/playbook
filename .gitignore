@@ -4,5 +4,5 @@
 /.junie/
 /documents/
 .env
-.env.*
-!.env.example
+.env
+!.env

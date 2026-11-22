@@ -32,6 +32,14 @@ export class InvitationCollection extends Collection {
     }
 
     /**
+     * Replace the entire collection with the given invitations.
+     * @param {Invitation[]} invitations
+     */
+    setAll(invitations) {
+        this.items = [...invitations];
+    }
+
+    /**
      * Remove a single invitation by its ID.
      * @param {string} id - Invitation ID.
      * @returns {boolean} True if the invitation was found and removed.

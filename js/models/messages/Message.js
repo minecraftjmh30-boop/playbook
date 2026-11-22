@@ -3,13 +3,29 @@
  * @abstract
  */
 export class Message {
-    /** @param {{text: string, time?: string}} data */
-    constructor({ text = '', time = new Date().toLocaleTimeString() } = {}) {
+    /**
+     * @param {{id?: string, text: string, time?: string, sentAt?: string}} data
+     */
+    constructor({ id = null, text = '', time = null, sentAt = null } = {}) {
+        this.id = id;
         this.text = text;
-        this.time = time;
+        this._time = time;
+        this.sentAt = sentAt;
     }
+
+    /**
+     * Return the display time: explicit time if provided, otherwise formatted from sentAt.
+     * @returns {string}
+     */
+    get time() {
+        if (this._time) return this._time;
+        if (this.sentAt) return new Date(this.sentAt).toLocaleTimeString();
+        return new Date().toLocaleTimeString();
+    }
+
     /** @returns {boolean} Whether a given user may delete this message. */
     canBeDeletedBy(_userId, _ownerId) { return false; }
+
     /** @returns {boolean} */
     get isSystem() { return false; }
 }

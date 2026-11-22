@@ -114,7 +114,7 @@ export default {
                     this.huddle.location = sanitizedLocation || 'Virtual';
                     this.huddle.startDate = this.huddle.startDate || null;
                     this.huddle.endDate = this.huddle.endDate || null;
-                    store.huddles.replace(this.huddle);
+                    store.huddles.upsert(this.huddle);
                     this.toast.success(`Huddle "${sanitizedName}" updated successfully!`);
                     this.router.push({ path: '/huddle', query: { id: this.editId } });
                 } else {

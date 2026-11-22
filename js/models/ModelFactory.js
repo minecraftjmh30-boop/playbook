@@ -3,10 +3,14 @@
  *
  * Keeps `js/api/` free of model imports: API classes call the static
  * factory methods instead of instantiating models directly.
- * More builders will be added as new API endpoints land.
  */
 
 import { User } from './User.js';
+import { Huddle } from './Huddle.js';
+import { Invitation } from './Invitation.js';
+import { ChatMessage } from './messages/ChatMessage.js';
+import { SystemMessage } from './messages/SystemMessage.js';
+import { Schedule } from '../collections/Schedule.js';
 
 export class ModelFactory {
     /**
@@ -16,6 +20,46 @@ export class ModelFactory {
      */
     static user(json) {
         return User.fromApi(json);
+    }
+
+    /**
+     * Build a Huddle instance from API JSON.
+     * @param {object} json - Huddle object from the API response.
+     * @returns {Huddle}
+     */
+    static huddle(json) {
+        return Huddle.fromApi(json);
+    }
+
+    /**
+     * Build a message instance from API JSON.
+     * Returns SystemMessage when type is 'system', otherwise ChatMessage.
+     * @param {object} json - Message object from the API response.
+     * @returns {ChatMessage|SystemMessage}
+     */
+    static message(json) {
+        if (json.system || json.type === 'system') {
+            return new SystemMessage(json);
+        }
+        return new ChatMessage(json);
+    }
+
+    /**
+     * Build an Invitation instance from API JSON.
+     * @param {object} json - Invitation object from the API response.
+     * @returns {Invitation}
+     */
+    static invitation(json) {
+        return Invitation.fromApi(json);
+    }
+
+    /**
+     * Build a Schedule instance from API JSON.
+     * @param {object} json - Schedule object from the API response.
+     * @returns {Schedule}
+     */
+    static schedule(json) {
+        return Schedule.fromApi(json);
     }
 
     /**
