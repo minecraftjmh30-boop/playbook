@@ -18,8 +18,12 @@ router.use('/auth', authRouter);
 const requireAuth = require('../middleware/requireAuth');
 router.use(requireAuth);
 
-// Huddle CRUD and join-by-code routes (authenticated)
+// Huddle CRUD, join-by-code, invite, and remove-participant routes (authenticated)
 const huddlesRouter = require('./huddles');
 router.use('/huddles', huddlesRouter);
+
+// Invitation list, accept, and decline routes (authenticated)
+const invitationsRouter = require('./invitations');
+router.use('/invitations', invitationsRouter);
 
 module.exports = router;

@@ -3,9 +3,10 @@ const mongoose = require('mongoose');
 const Huddle = require('../models/Huddle');
 const Message = require('../models/Message');
 const Invitation = require('../models/Invitation');
+const User = require('../models/User');
 const { huddleJson } = require('../serializers');
 const { cleanText, asString, isObjectId } = require('../validate');
-const { badRequest, notFound } = require('../httpError');
+const { badRequest, notFound, forbidden, conflict } = require('../httpError');
 const { loadHuddle, assertMember, assertOwner } = require('../services/huddleAccess');
 const { namesFor, collectUserIds } = require('../services/names');
 const { postSystem } = require('../services/systemMessage');
@@ -220,6 +221,162 @@ router.delete('/:id', async (req, res) => {
     await Huddle.findByIdAndDelete(huddleId);
 
     res.status(204).send();
+});
+
+/**
+ * POST /huddles/:id/invite — Invite a friend to join the huddle. Owner only.
+ * The target must be in the owner's friends list. Already a participant or already pending → 409.
+ * Creates an Invitation, adds to pendingInvites, and posts a system message.
+ * Returns { huddle }.
+ */
+router.post('/:id/invite', async (req, res) => {
+    const huddle = await loadHuddle(req.params.id);
+    assertOwner(huddle, req.user);
+
+    const userId = asString(req.body.userId);
+    if (!userId || !isObjectId(userId)) {
+        throw badRequest('Invalid user ID', { userId: 'User ID is required' });
+    }
+
+    const huddleIdStr = huddle._id.toString();
+    const ownerIdStr = huddle.owner.toString();
+
+    // Owner cannot invite themself
+    if (userId === ownerIdStr) {
+        throw badRequest('You cannot invite yourself', { userId: 'Cannot invite yourself' });
+    }
+
+    // Check that the target is in the owner's friends list
+    const owner = await User.findById(ownerIdStr).select('friends');
+    if (!owner) {
+        throw notFound('Owner not found');
+    }
+    const isFriend = (owner.friends || []).some((f) => f.toString() === userId);
+    if (!isFriend) {
+        throw forbidden('You can only invite friends', { userId: 'User must be in your friends list' });
+    }
+
+    // Check if already a participant
+    const isParticipant = (huddle.participants || []).some((p) => p.toString() === userId);
+    if (isParticipant) {
+        throw conflict('User is already a participant', { userId: 'User is already a member' });
+    }
+
+    // Check if already pending
+    const isPending = (huddle.pendingInvites || []).some((p) => p.toString() === userId);
+    if (isPending) {
+        throw conflict('Invitation is already pending', { userId: 'Invitation already sent' });
+    }
+
+    // Check for existing pending invitation
+    const existingInvitation = await Invitation.findOne({ huddle: huddleIdStr, to: userId, status: 'pending' });
+    if (existingInvitation) {
+        throw conflict('Invitation is already pending', { userId: 'Invitation already sent' });
+    }
+
+    // Create the invitation
+    await Invitation.create({
+        huddle: huddleIdStr,
+        from: ownerIdStr,
+        to: userId,
+        status: 'pending'
+    });
+
+    // Add to pendingInvites
+    await Huddle.findByIdAndUpdate(huddle._id, {
+        $addToSet: { pendingInvites: userId }
+    });
+
+    // Post system message
+    const ownerName = req.user.username;
+    const targetNames = await namesFor([userId]);
+    const targetName = targetNames[userId] || userId;
+    await postSystem(huddleIdStr, `${ownerName} invited ${targetName} to the huddle.`);
+
+    // Reload and return
+    const updatedHuddle = await Huddle.findById(huddle._id);
+    const allIds = collectUserIds([updatedHuddle]);
+    const names = await namesFor(allIds);
+    res.json({ huddle: huddleJson(updatedHuddle, names) });
+});
+
+/**
+ * DELETE /huddles/:id/participants/:userId — Remove a participant or leave the huddle.
+ * Owner can remove anyone except themself. A member can remove themself (leave).
+ * Also clears a pending invite for that user.
+ * Returns { huddle } for the owner, 204 for someone who has just left.
+ */
+router.delete('/:id/participants/:userId', async (req, res) => {
+    const huddle = await loadHuddle(req.params.id);
+    const callerId = req.user._id.toString();
+    const targetId = req.params.userId;
+
+    if (!isObjectId(targetId)) {
+        throw badRequest('Invalid user ID');
+    }
+
+    const ownerIdStr = huddle.owner.toString();
+    const huddleIdStr = huddle._id.toString();
+
+    // Owner cannot remove themself
+    if (callerId === ownerIdStr && targetId === callerId) {
+        throw badRequest('The owner cannot remove themself from the huddle');
+    }
+
+    // Non-owner can only remove themself (leave)
+    const isOwner = callerId === ownerIdStr;
+    const isRemovingSelf = targetId === callerId;
+
+    if (!isOwner && !isRemovingSelf) {
+        throw forbidden('You can only remove yourself');
+    }
+
+    // If not owner, check that the caller is a member
+    if (!isOwner) {
+        assertMember(huddle, req.user);
+    }
+
+    // Check that target is actually a participant or pending
+    const isParticipant = (huddle.participants || []).some((p) => p.toString() === targetId);
+    const isPending = (huddle.pendingInvites || []).some((p) => p.toString() === targetId);
+
+    if (!isParticipant && !isPending) {
+        throw notFound('User is not a participant or pending invitee');
+    }
+
+    // Remove from participants and pendingInvites
+    await Huddle.findByIdAndUpdate(huddle._id, {
+        $pull: { participants: targetId, pendingInvites: targetId }
+    });
+
+    // Update any pending invitation for this user
+    await Invitation.updateMany(
+        { huddle: huddleIdStr, to: targetId, status: 'pending' },
+        { $set: { status: 'declined' } }
+    );
+
+    // Post system message
+    const callerName = req.user.username;
+    const targetNames = await namesFor([targetId]);
+    const targetName = targetNames[targetId] || targetId;
+
+    if (isRemovingSelf) {
+        await postSystem(huddleIdStr, `${callerName} left the huddle.`);
+    } else {
+        await postSystem(huddleIdStr, `${targetName} was removed from the huddle by ${callerName}.`);
+    }
+
+    // If the caller left, return 204 (they can no longer read the huddle)
+    if (isRemovingSelf) {
+        res.status(204).send();
+        return;
+    }
+
+    // Owner removed someone — return the updated huddle
+    const updatedHuddle = await Huddle.findById(huddle._id);
+    const allIds = collectUserIds([updatedHuddle]);
+    const names = await namesFor(allIds);
+    res.json({ huddle: huddleJson(updatedHuddle, names) });
 });
 
 module.exports = router;
