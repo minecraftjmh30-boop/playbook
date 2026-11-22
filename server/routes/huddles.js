@@ -13,6 +13,9 @@ const { postSystem } = require('../services/systemMessage');
 
 const router = express.Router();
 
+// Message routes (list, send, delete) — mounted before /:id so /join is not shadowed
+const messagesRouter = require('./messages');
+
 /**
  * GET /huddles — List huddles where the current user is a participant.
  * Returns the huddles array with member names resolved.
@@ -118,6 +121,9 @@ router.post('/join', async (req, res) => {
     const names = await namesFor(allIds);
     res.json({ huddle: huddleJson(updatedHuddle, names), joined });
 });
+
+// Mount messages sub-router — inherits :id from the parent path
+router.use('/:id/messages', messagesRouter);
 
 /**
  * GET /huddles/:id — Get a single huddle by ID. Members only.
