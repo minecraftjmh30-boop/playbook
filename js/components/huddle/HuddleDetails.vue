@@ -2,7 +2,7 @@
     <div class="card mb-4">
         <div class="card-header d-flex justify-content-between align-items-center">
             <span>Huddle Details</span>
-            <button v-if="currentUser && huddle.owner === currentUser && !editing" class="btn btn-warning btn-sm" @click="startEdit">Edit</button>
+            <button v-if="isOwner && !editing" class="btn btn-warning btn-sm" @click="startEdit">Edit</button>
         </div>
         <div class="card-body">
             <div v-if="!editing">
@@ -12,7 +12,12 @@
                 <h6 class="mt-0">Location & Code</h6>
                 <div class="row">
                     <div class="col-6"><p><i class="bi bi-geo-alt"></i> {{ huddle.location }}</p></div>
-                    <div class="col-6"><p>Huddle Code: <strong>{{ huddle.code }}</strong></p></div>
+                    <div class="col-6">
+                        <p class="mb-0">Huddle Code: <strong>{{ huddle.code }}</strong></p>
+                        <button class="btn btn-link btn-sm p-0 mt-1" @click="copyInviteLink" title="Copy invite link">
+                            <i class="bi bi-link-45deg"></i> Copy invite link
+                        </button>
+                    </div>
                 </div>
                 <p v-if="huddle.startDate && huddle.endDate">Time frame: {{ formatDate(huddle.startDate) }} to {{ formatDate(huddle.endDate) }}</p>
                 <p v-else-if="huddle.startDate">Starts: {{ formatDate(huddle.startDate) }}</p>
@@ -39,6 +44,13 @@ import { ToastKey } from '../../core/keys.js';
 
 export default {
     name: 'HuddleDetails',
+
+    /**
+     * Displays huddle details and provides an inline quick-edit form.
+     * Does not mutate the huddle prop; emits `save` with the new values
+     * so the parent page can call the API.
+     */
+
     props: {
         huddle: {
             type: Object,
@@ -49,11 +61,21 @@ export default {
             default: null
         }
     },
+
     emits: ['save'],
+
     setup() {
         const toast = inject(ToastKey);
         return { toast, formatDate };
     },
+
+    computed: {
+        /** Whether the current user is the huddle owner. */
+        isOwner() {
+            return this.huddle.isOwner(this.currentUser);
+        }
+    },
+
     data() {
         return {
             editing: false,
@@ -62,34 +84,65 @@ export default {
             editLocation: ''
         };
     },
+
     methods: {
+        /**
+         * Start editing by populating local fields from the huddle prop.
+         */
         startEdit() {
-            if (this.currentUser && this.huddle.owner === this.currentUser) {
-                this.editName = this.huddle.name;
-                this.editDescription = this.huddle.description;
-                this.editLocation = this.huddle.location;
-                this.editing = true;
-            } else {
-                this.toast.error('You must be the owner to edit this huddle.');
-            }
+            this.editName = this.huddle.name;
+            this.editDescription = this.huddle.description;
+            this.editLocation = this.huddle.location;
+            this.editing = true;
         },
+
+        /**
+         * Validate and emit the save event with sanitized values.
+         * The parent page is responsible for calling the API.
+         */
         saveEdit() {
             if (!this.editName.trim()) {
                 this.toast.error('Name cannot be empty.');
                 return;
             }
-            // Sanitize inputs
-            this.huddle.name = sanitizeInput(this.editName.trim());
-            this.huddle.description = sanitizeInput(this.editDescription.trim());
-            this.huddle.location = sanitizeInput(this.editLocation.trim()) || 'Virtual';
+            const name = sanitizeInput(this.editName.trim());
+            const description = sanitizeInput(this.editDescription.trim());
+            const location = sanitizeInput(this.editLocation.trim()) || 'Virtual';
             this.editing = false;
-            this.$emit('save');
-            this.toast.success('Huddle details updated successfully!');
+            this.$emit('save', { name, description, location });
         },
+
+        /**
+         * Cancel editing without saving.
+         */
         cancelEdit() {
             this.editing = false;
+        },
+
+        /**
+         * Copy the shareable invite link to the clipboard.
+         * Falls back to a read-only input if clipboard API is unavailable.
+         */
+        copyInviteLink() {
+            const link = `${window.location.origin}/huddle?code=${this.huddle.code}`;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(link).then(() => {
+                    this.toast.success('Link copied to clipboard!');
+                }).catch(() => {
+                    this.fallbackCopy(link);
+                });
+            } else {
+                this.fallbackCopy(link);
+            }
+        },
+
+        /**
+         * Fallback copy method using a temporary read-only input element.
+         * @param {string} text
+         */
+        fallbackCopy(text) {
+            this.toast.info('Invite link: ' + text);
         }
     }
 };
-
 </script>

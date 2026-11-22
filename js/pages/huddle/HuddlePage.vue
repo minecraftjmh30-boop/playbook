@@ -1,26 +1,115 @@
 <template>
     <main class="container my-4 flex-grow-1">
-        <div class="row">
-            <div class="col-md-4">
-                <div class="card mb-4">
-                    <div class="card-header">Huddle Schedule</div>
-                    <div class="card-body">
-                        <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="false" :overlay-status="getOverlayStatus" :selected-dates="huddle.selectedDates || []" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
+        <!-- Page header row -->
+        <div class="d-flex align-items-center mb-4 gap-2">
+            <a class="btn btn-link text-decoration-none p-0" href="#" @click.prevent="goHome">
+                <i class="bi bi-arrow-left"></i> Back
+            </a>
+            <template v-if="huddle">
+                <h4 class="mb-0 flex-grow-1">{{ huddle.name }}</h4>
+                <button v-if="huddle.isOwner(currentUser)" class="btn btn-outline-primary btn-sm" @click="openInviteModal">
+                    <i class="bi bi-person-plus me-1"></i>Invite
+                </button>
+                <button v-if="huddle.isOwner(currentUser)" class="btn btn-outline-secondary btn-sm ms-1" @click="editHuddle">
+                    <i class="bi bi-pencil me-1"></i>Edit
+                </button>
+            </template>
+        </div>
+
+        <!-- Standard view block: skeletons → error → content -->
+        <template v-if="status === 'loading'">
+            <div class="row">
+                <div class="col-lg-7">
+                    <!-- Details card skeleton -->
+                    <div class="card mb-4">
+                        <div class="card-header">
+                            <SkeletonBlock width="30%" height="1.1rem" shape="text" />
+                        </div>
+                        <div class="card-body">
+                            <SkeletonBlock width="60%" height="1.5rem" shape="text" class="mb-2" />
+                            <SkeletonBlock width="100%" height="1rem" shape="text" class="mb-2" />
+                            <SkeletonBlock width="80%" height="1rem" shape="text" class="mb-2" />
+                            <SkeletonBlock width="50%" height="1rem" shape="text" />
+                        </div>
                     </div>
                 </div>
-                <div v-if="huddle.selectedDates && huddle.selectedDates.length > 0" class="card mb-4">
-                    <div class="card-header">Planned Dates</div>
-                    <ul class="list-group list-group-flush"><li v-for="date in huddle.selectedDates" :key="date" class="list-group-item">{{ formatDate(date) }}</li></ul>
+                <div class="col-lg-5">
+                    <ChatSkeleton />
+                    <ListSkeleton :rows="3" />
                 </div>
-                <div v-if="currentUser && huddle.owner === currentUser" class="mb-3"><button class="btn btn-outline-primary w-100" @click="openInviteModal">Invite Friends</button></div>
-                <div v-if="currentUser && huddle.owner !== currentUser" class="mb-3"><button class="btn btn-outline-danger w-100" @click="leaveHuddle">Leave Huddle</button></div>
-                <HuddleParticipants :participants="allParticipants" :owner-id="huddle.owner" :current-user="currentUser" :pending-ids="pendingInviteIds" @remove-participant="removeParticipant"></HuddleParticipants>
             </div>
-            <div class="col-md-8">
-                <HuddleDetails :huddle="huddle" :current-user="currentUser" @save="saveHuddleData"></HuddleDetails>
-                <HuddleChat :messages="huddle.messages.items" :current-user="currentUser" :owner-id="huddle.owner" @send-message="sendMessage" @delete-message="deleteMessage"></HuddleChat>
+        </template>
+        <template v-else-if="status === 'error'">
+            <div class="text-center py-5">
+                <ErrorState title="Huddle Not Found" message="This huddle isn't available." @retry="loadHuddle">
+                    <template #action>
+                        <a class="btn btn-outline-primary me-2" href="#" @click.prevent="goHome">Go Home</a>
+                    </template>
+                </ErrorState>
             </div>
-        </div>
+        </template>
+        <template v-else-if="huddle">
+            <div class="row">
+                <!-- Left column: Details, schedule, planned dates -->
+                <div class="col-lg-7">
+                    <HuddleDetails :huddle="huddle" :current-user="currentUser" @save="saveDetails" />
+
+                    <!-- Schedule calendar -->
+                    <div class="card mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <span>Huddle Schedule</span>
+                            <button class="btn btn-outline-primary btn-sm" @click="showCompareSchedules">
+                                Compare Schedules
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="false" :overlay-status="getOverlayStatus" :selected-dates="huddle.selectedDates || []" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
+                        </div>
+                    </div>
+
+                    <!-- Planned dates -->
+                    <div v-if="huddle.selectedDates && huddle.selectedDates.length > 0" class="card mb-4">
+                        <div class="card-header">Planned Dates</div>
+                        <ul class="list-group list-group-flush">
+                            <li v-for="date in huddle.selectedDates" :key="date" class="list-group-item">{{ formatDate(date) }}</li>
+                        </ul>
+                    </div>
+
+                    <!-- Action buttons -->
+                    <div v-if="huddle.isOwner(currentUser)" class="mb-3">
+                        <button class="btn btn-outline-danger w-100" @click="deleteHuddle">
+                            <i class="bi bi-trash me-1"></i>Delete Huddle
+                        </button>
+                    </div>
+                    <div v-else class="mb-3">
+                        <button class="btn btn-outline-danger w-100" @click="leaveHuddle">
+                            <i class="bi bi-box-arrow-right me-1"></i>Leave Huddle
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right column: Chat, Participants -->
+                <div class="col-lg-5">
+                    <HuddleChat
+                        :messages="huddle.messages.items"
+                        :current-user="currentUser"
+                        :owner-id="huddle.owner"
+                        :loading="messagesStatus === 'loading'"
+                        :sending="sending"
+                        :can-post="true"
+                        @send-message="sendMessage"
+                        @delete-message="deleteMessage"
+                    />
+                    <HuddleParticipants
+                        :participants="huddle.participantList"
+                        :owner-id="huddle.owner"
+                        :current-user="currentUser"
+                        :pending-ids="huddle.pendingInvites || []"
+                        @remove-participant="removeParticipant"
+                    />
+                </div>
+            </div>
+        </template>
     </main>
     <ScheduleOverlayModal ref="scheduleOverlay" />
     <InviteFriendsModal ref="inviteFriends" />
@@ -29,14 +118,15 @@
 
 <script>
 import { formatDate } from '../../core/utils.js';
-import { computed, inject } from 'vue';
+import { computed, inject, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
 import { auth } from '../../core/auth.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
-import { Huddle } from '../../models/Huddle.js';
-import { Invitation } from '../../models/Invitation.js';
+import { HuddleApi } from '../../api/HuddleApi.js';
+import { MessageApi } from '../../api/MessageApi.js';
+import { ApiError } from '../../api/ApiError.js';
 import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
 import { ScheduleOverlay } from '../../models/ScheduleOverlay.js';
@@ -48,176 +138,467 @@ import HuddleChat from '../../components/huddle/HuddleChat.vue';
 import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 import ScheduleOverlayModal from '../../components/modals/ScheduleOverlayModal.vue';
 import InviteFriendsModal from '../../components/modals/InviteFriendsModal.vue';
+import ChatSkeleton from '../../components/skeleton/ChatSkeleton.vue';
+import ListSkeleton from '../../components/skeleton/ListSkeleton.vue';
+import SkeletonBlock from '../../components/skeleton/SkeletonBlock.vue';
+import ErrorState from '../../components/ui/ErrorState.vue';
 
 export default {
     name: 'HuddlePage',
-    components: { ScheduleCalendar, HuddleParticipants, HuddleDetails, HuddleChat, ConfirmModal, ScheduleOverlayModal, InviteFriendsModal },
+
+    /**
+     * The main huddle page — loads details, participants, and chat from the API.
+     * Polls for new messages every 5 seconds. Supports join-by-code flow.
+     */
+
+    components: {
+        ScheduleCalendar, HuddleParticipants, HuddleDetails, HuddleChat,
+        ConfirmModal, ScheduleOverlayModal, InviteFriendsModal,
+        ChatSkeleton, ListSkeleton, SkeletonBlock, ErrorState
+    },
+
     setup() {
         const toast = inject(ToastKey);
         const route = useRoute();
         const router = useRouter();
-        /**
-         * Current user ID from the auth state, or null if signed out.
-         * @returns {string|null}
-         */
         const currentUser = computed(() => auth.user ? auth.user.id : null);
         return { toast, route, router, formatDate, currentUser };
     },
+
     data() {
-        const idParam = this.route.query.id || this.route.query.code;
-
-        // Look up by id first, then by code
-        let huddleData = store.huddles.findById(idParam)
-            || store.huddles.findByCode(idParam)
-            || new Huddle({
-                name: 'Huddle Not Found',
-                description: 'The requested huddle could not be found.',
-                location: 'Unknown',
-                code: idParam || '',
-                status: 'Offline'
-            });
-
-        // If accessing via code, use the collection join method
-        if (idParam && huddleData.code === idParam && this.currentUser && huddleData.name !== 'Huddle Not Found') {
-            const result = store.huddles.joinByCode(idParam, this.currentUser);
-            if (result.huddle) {
-                huddleData = result.huddle;
-            }
-        }
-
-        // Build participants list from huddle data
-        const participants = huddleData.participants.map(id => ({
-            name: id,
-            id: id
-        }));
-
-        // Initialize currentMonthView to the huddle's start month if available, otherwise current month
-        let initialMonthView = new Date();
-        if (huddleData.startDate) {
-            const startDate = new Date(huddleData.startDate);
-            initialMonthView = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
-        }
-
         return {
-            // Huddle data
-            huddle: huddleData,
-            participants,
-            pendingInviteIds: huddleData.pendingInvites || [],
+            // Huddle model instance, null while loading
+            huddle: null,
+
+            // Loading states
+            status: 'loading',
+            messagesStatus: 'loading',
+
+            // Chat send in-flight flag
+            sending: false,
+
+            // Polling
+            pollTimer: null,
+            pollRequestInFlight: false,
 
             // Schedule preview data
             today: new Date(),
-            currentMonthView: initialMonthView,
+            currentMonthView: new Date(),
             schedules: {},
 
-            // Invite friends modal (handled by InviteFriendsModal component)
-            friends: [],
+            // API instances
+            huddleApi: new HuddleApi(),
+            messageApi: new MessageApi(),
 
-            // Confirmation modal (handled by ConfirmModal component)
+            // Invite friends modal
+            friends: []
         };
     },
+
     computed: {
-        // Combine regular participants with pending invitees for display
-        allParticipants() {
-            return this.huddle.allParticipantIds.map(id => ({ name: id, id }));
-        },
+        /**
+         * Calendar model for the schedule preview.
+         * @returns {CalendarMonth}
+         */
         calendar() {
+            if (!this.huddle) {
+                const range = new DateRange(null, null);
+                return new CalendarMonth(this.currentMonthView, { range, schedule: this.schedules, today: this.today });
+            }
             const range = new DateRange(this.huddle.startDate, this.huddle.endDate);
             return new CalendarMonth(this.currentMonthView, { range, schedule: this.schedules, today: this.today });
         },
+
         /**
          * Build the schedule overlay once and reuse it for all calendar cells.
-         * Replaces the per-cell buildHuddleScheduleOverlay() call.
+         * @returns {ScheduleOverlay}
          */
         overlay() {
-            // Gather schedules for all participants from the store
+            if (!this.huddle) return new ScheduleOverlay({});
             const schedulesByUser = {};
             const participantIds = this.huddle.allParticipantIds;
             participantIds.forEach(pid => {
                 const scheduleKey = `schedule_${pid}`;
                 const raw = store.schedules[scheduleKey];
                 if (raw) {
-                    // Wrap plain objects in Schedule; keep Schedule instances as-is
                     schedulesByUser[pid] = raw instanceof Schedule ? raw : new Schedule(raw);
                 }
             });
             return new ScheduleOverlay(schedulesByUser);
-        },
+        }
     },
+
+    watch: {
+        /**
+         * Reload when route query changes (e.g. id or code changes).
+         * Vue Router reuses the component, so we must watch manually.
+         */
+        'route.query': {
+            handler() {
+                this.loadHuddle();
+            },
+            immediate: false
+        }
+    },
+
+    created() {
+        this.loadHuddle();
+    },
+
+    beforeUnmount() {
+        // Clear polling interval when leaving the page
+        this.stopPolling();
+    },
+
     methods: {
-        sendMessage(text) {
-            if (text && text.trim()) {
-                this.huddle.messages.addChat(this.currentUser || 'Anonymous', text.trim());
-                this.saveHuddleData();
+        /**
+         * Load the huddle from the API.
+         * If ?id= is present, use the store copy immediately if cached, then refresh.
+         * If ?code= is present, join via the API first.
+         */
+        async loadHuddle() {
+            this.status = 'loading';
+            this.messagesStatus = 'loading';
+            this.huddle = null;
+            this.stopPolling();
+
+            const idParam = this.route.query.id;
+            const codeParam = this.route.query.code;
+
+            try {
+                let huddle;
+
+                if (codeParam && this.currentUser) {
+                    // Join-by-code flow: explicit API call
+                    const result = await this.huddleApi.join(codeParam);
+                    huddle = result.huddle;
+                    if (result.joined) {
+                        this.toast.success(`You joined "${huddle.name}"!`);
+                    }
+                    // Navigate to the huddle by ID to avoid re-joining on reload
+                    this.router.replace({ path: '/huddle', query: { id: huddle.id } });
+                } else if (idParam) {
+                    // Use store copy immediately if available
+                    const cached = store.huddles.findById(idParam);
+                    if (cached) {
+                        this.huddle = cached;
+                        this.status = 'success';
+                    }
+                    // Always refresh from the API
+                    huddle = await this.huddleApi.get(idParam);
+                } else {
+                    this.status = 'error';
+                    return;
+                }
+
+                this.huddle = huddle;
+                store.huddles.upsert(huddle);
+                this.status = 'success';
+
+                // Initialize calendar view to huddle's start month
+                if (huddle.startDate) {
+                    const startDate = new Date(huddle.startDate);
+                    this.currentMonthView = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
+                }
+
+                // Load messages
+                await this.loadMessages();
+
+                // Start polling for new messages
+                this.startPolling();
+
+            } catch (err) {
+                if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
+                    this.status = 'error';
+                } else {
+                    this.status = 'error';
+                    this.toast.error('Failed to load huddle.');
+                }
             }
-        },
-        saveHuddleData() {
-            // The huddle is the same instance in store.huddles, so no copy needed
-// localStorage disabled - store.huddles is reactive
-        },
-        deleteMessage(index) {
-            this.huddle.messages.removeAt(index);
-            this.saveHuddleData();
         },
 
-        // Schedule methods
-        changeMonth(offset) {
-            const newCalendar = this.calendar.shift(offset);
-            this.currentMonthView = newCalendar.viewDate;
-        },
-        // Leave huddle (non-owners only)
-        leaveHuddle() {
-            if (this.currentUser && !this.huddle.isOwner(this.currentUser)) {
-                this.$refs.confirm.open({
-                    title: 'Leave Huddle',
-                    message: 'Are you sure you want to leave this huddle?',
-                    confirmText: 'Leave',
-                    variant: 'primary',
-                    onConfirm: () => {
-                        this.huddle.removeParticipant(this.currentUser);
-                        this.saveHuddleData();
-                        this.toast.info('You have left the huddle.');
-                        this.router.push('/');
-                    }
-                });
+        /**
+         * Load messages for the current huddle from the API.
+         */
+        async loadMessages() {
+            if (!this.huddle) return;
+            this.messagesStatus = 'loading';
+            try {
+                const messages = await this.messageApi.list(this.huddle.id);
+                this.huddle.messages.setAll(messages);
+                this.messagesStatus = 'success';
+            } catch (err) {
+                this.messagesStatus = 'error';
+                if (err instanceof ApiError && err.status !== 403 && err.status !== 404) {
+                    this.toast.error('Failed to load messages.');
+                }
             }
         },
-        // Remove participant from huddle (owners only)
+
+        /**
+         * Start polling for new messages every 5 seconds.
+         */
+        startPolling() {
+            this.stopPolling();
+            this.pollTimer = setInterval(() => {
+                this.pollForMessages();
+            }, 5000);
+        },
+
+        /**
+         * Stop the polling interval.
+         */
+        stopPolling() {
+            if (this.pollTimer) {
+                clearInterval(this.pollTimer);
+                this.pollTimer = null;
+            }
+            this.pollRequestInFlight = false;
+        },
+
+        /**
+         * Poll for new messages since the last known message.
+         * Skips if a request is already in flight. Stops on 403/404.
+         */
+        async pollForMessages() {
+            if (!this.huddle || this.pollRequestInFlight) return;
+            const latestSentAt = this.huddle.messages.latestSentAt;
+            if (!latestSentAt) return;
+
+            this.pollRequestInFlight = true;
+            try {
+                const newMessages = await this.messageApi.list(this.huddle.id, { after: latestSentAt });
+                if (newMessages.length > 0) {
+                    this.huddle.messages.append(newMessages);
+                }
+            } catch (err) {
+                // Stop polling if we're no longer a member
+                if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
+                    this.stopPolling();
+                }
+            } finally {
+                this.pollRequestInFlight = false;
+            }
+        },
+
+        /**
+         * Send a chat message via the API.
+         * @param {string} text
+         */
+        async sendMessage(text) {
+            if (!text || !text.trim() || !this.huddle || this.sending) return;
+            this.sending = true;
+            try {
+                const msg = await this.messageApi.send(this.huddle.id, text.trim());
+                this.huddle.messages.append([msg]);
+            } catch (err) {
+                this.toast.error('Failed to send message.');
+            } finally {
+                this.sending = false;
+            }
+        },
+
+        /**
+         * Delete a message by ID via the API.
+         * @param {string} messageId
+         */
+        async deleteMessage(messageId) {
+            if (!this.huddle || !messageId) return;
+            try {
+                await this.messageApi.remove(this.huddle.id, messageId);
+                this.huddle.messages.removeById(messageId);
+            } catch (err) {
+                this.toast.error('Failed to delete message.');
+            }
+        },
+
+        /**
+         * Save huddle details via the API.
+         * Called when HuddleDetails emits the save event.
+         * @param {object} data - { name, description, location }
+         */
+        async saveDetails(data) {
+            if (!this.huddle) return;
+            this.huddle.name = data.name;
+            this.huddle.description = data.description;
+            this.huddle.location = data.location;
+            try {
+                const updated = await this.huddleApi.update(this.huddle);
+                store.huddles.upsert(updated);
+                this.huddle = updated;
+                this.toast.success('Huddle details updated!');
+            } catch (err) {
+                this.toast.error('Failed to update huddle.');
+            }
+        },
+
+        /**
+         * Select or deselect a date as a planned date via the API.
+         * @param {string} dateKey
+         */
+        selectDateAsPlanned: requireOwner(
+            function () { return this.huddle; },
+            'Only the owner can select planned dates.',
+            async function (dateKey) {
+                if (!this.huddle) return;
+                const isNowPlanned = this.huddle.togglePlannedDate(dateKey, this.currentUser);
+                try {
+                    const updated = await this.huddleApi.update(this.huddle);
+                    store.huddles.upsert(updated);
+                    this.huddle = updated;
+                    // Reload messages so the system message appears
+                    await this.loadMessages();
+                    if (isNowPlanned) {
+                        // Celebratory toast for adding a date (§2.4 rewards)
+                        this.toast.success(`🎉 ${formatDate(dateKey)} added to planned dates!`);
+                    } else {
+                        this.toast.info(`${formatDate(dateKey)} removed from planned dates.`);
+                    }
+                } catch (err) {
+                    this.toast.error('Failed to update planned dates.');
+                }
+            }
+        ),
+
+        /**
+         * Remove a participant via the API. Owner only.
+         * @param {string} participantId
+         */
         removeParticipant: requireOwner(
             function () { return this.huddle; },
             'Only the owner can remove participants.',
             withConfirm(
                 'Remove Participant',
                 'Are you sure you want to remove this participant?',
-                function (participantId) {
-                    this.huddle.removeParticipant(participantId, this.currentUser);
-                    this.saveHuddleData();
-                    this.toast.success(`${participantId} has been removed from the huddle.`);
+                async function (participantId) {
+                    if (!this.huddle) return;
+                    try {
+                        await this.huddleApi.removeParticipant(this.huddle.id, participantId);
+                        // Reload the huddle to get updated participant list
+                        const updated = await this.huddleApi.get(this.huddle.id);
+                        store.huddles.upsert(updated);
+                        this.huddle = updated;
+                        this.toast.success('Participant removed.');
+                    } catch (err) {
+                        this.toast.error('Failed to remove participant.');
+                    }
                 }
             )
         ),
-        // Select dates for huddle from schedule (owners only)
-        selectHuddleDate(dateKey) {
-            this.huddle.togglePlannedDate(dateKey, this.currentUser);
-            this.saveHuddleData();
+
+        /**
+         * Leave the huddle via the API. Non-owners only.
+         * Removes the huddle from the store and navigates to Home.
+         */
+        leaveHuddle() {
+            if (!this.huddle || this.huddle.isOwner(this.currentUser)) return;
+            this.$refs.confirm.open({
+                title: 'Leave Huddle',
+                message: 'Are you sure you want to leave this huddle?',
+                confirmText: 'Leave',
+                variant: 'primary',
+                onConfirm: async () => {
+                    try {
+                        await this.huddleApi.leave(this.huddle.id, this.currentUser);
+                        store.huddles.removeById(this.huddle.id);
+                        this.toast.info('You have left the huddle.');
+                        this.router.push('/');
+                    } catch (err) {
+                        this.toast.error('Failed to leave huddle.');
+                    }
+                }
+            });
         },
-        // Get overlay status for a date using the computed overlay (built once)
+
+        /**
+         * Delete the huddle via the API. Owner only.
+         */
+        deleteHuddle() {
+            if (!this.huddle || !this.huddle.isOwner(this.currentUser)) return;
+            this.$refs.confirm.open({
+                title: 'Delete Huddle',
+                message: 'Are you sure you want to delete this huddle? This cannot be undone.',
+                confirmText: 'Delete',
+                variant: 'danger',
+                onConfirm: async () => {
+                    try {
+                        await this.huddleApi.remove(this.huddle.id);
+                        store.huddles.removeById(this.huddle.id);
+                        this.toast.success('Huddle deleted.');
+                        this.router.push('/');
+                    } catch (err) {
+                        this.toast.error('Failed to delete huddle.');
+                    }
+                }
+            });
+        },
+
+        /**
+         * Navigate to the Create/Edit Huddle page.
+         */
+        editHuddle() {
+            if (this.huddle) {
+                this.router.push({ path: '/create-huddle', query: { id: this.huddle.id } });
+            }
+        },
+
+        /**
+         * Navigate back to the Home page.
+         */
+        goHome() {
+            this.router.push('/');
+        },
+
+        /**
+         * Schedule methods
+         */
+        changeMonth(offset) {
+            const newCalendar = this.calendar.shift(offset);
+            this.currentMonthView = newCalendar.viewDate;
+        },
+
         getOverlayStatus(dateKey) {
             return this.overlay.statusFor(dateKey);
         },
-        // Show overlay modal for a clicked date
+
         showScheduleOverlay(day) {
             if (!day || !day.dateKey) return;
-
+            const details = this.overlay.detailsFor(day.dateKey);
+            // Map participant IDs to names
+            if (this.huddle) {
+                details.forEach(d => {
+                    d.name = this.huddle.nameOf(d.participant);
+                });
+            }
             this.$refs.scheduleOverlay.open({
                 dateKey: day.dateKey,
                 title: `Schedule for ${this.formatDate(day.dateKey)}`,
-                details: this.overlay.detailsFor(day.dateKey),
-                selectedDates: this.huddle.selectedDates || [],
-                canSelectDate: !!(this.currentUser && this.huddle.isOwner(this.currentUser)),
+                details,
+                selectedDates: this.huddle ? this.huddle.selectedDates || [] : [],
+                canSelectDate: !!(this.currentUser && this.huddle && this.huddle.isOwner(this.currentUser)),
                 onTogglePlanned: (dateKey) => this.selectDateAsPlanned(dateKey)
             });
         },
-        // Load friends for current user from auth state
+
+        showCompareSchedules() {
+            // Show overlay for the first planned date or the first day of the huddle
+            if (!this.huddle) return;
+            const dates = this.huddle.selectedDates;
+            if (dates && dates.length > 0) {
+                this.showScheduleOverlay({ dateKey: dates[0], type: 'actual' });
+            } else if (this.huddle.startDate) {
+                const startDate = new Date(this.huddle.startDate);
+                const dateKey = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
+                this.showScheduleOverlay({ dateKey, type: 'actual' });
+            }
+        },
+
+        handleDayClick(day) {
+            if (!day || day.type !== 'actual') return;
+            this.showScheduleOverlay(day);
+        },
+
+        // Invite friends modal (kept in-memory until commit 18)
         loadFriends() {
             if (auth.user) {
                 this.friends = auth.user.searchFriends('');
@@ -225,18 +606,19 @@ export default {
                 this.friends = [];
             }
         },
-        // Open invite friends modal
+
         async openInviteModal() {
             await this.loadFriends();
             this.$refs.inviteFriends.open({
                 friends: this.friends,
-                participantIds: this.huddle.participants || [],
-                pendingIds: this.huddle.pendingInvites || [],
+                participantIds: this.huddle ? this.huddle.participants || [] : [],
+                pendingIds: this.huddle ? this.huddle.pendingInvites || [] : [],
                 onInvite: (friendId) => this.inviteFriend(friendId)
             });
         },
-        // Invite a friend to the huddle — creates a pending invitation
+
         inviteFriend(friendId) {
+            if (!this.huddle) return;
             const result = this.huddle.invite(friendId, this.currentUser);
             if (result === 'participant') {
                 this.toast.info(`${friendId} is already a participant.`);
@@ -246,40 +628,9 @@ export default {
                 this.toast.info(`${friendId} already has a pending invitation.`);
                 return;
             }
-            // Create pending invitation record using the Invitation model
-            const invitation = new Invitation({
-                id: `inv_${Date.now()}_${friendId}`,
-                huddleId: this.huddle.id,
-                huddleName: this.huddle.name,
-                invitedBy: this.currentUser,
-                to: friendId
-            });
-            store.invitations.add(invitation);
-// localStorage disabled - store.invitations is reactive
-            this.saveHuddleData();
+            store.huddles.upsert(this.huddle);
             this.toast.success(`Invitation sent to ${friendId}!`);
-        },
-        // Handle day click on schedule calendar - only show overlay, don't select date
-        handleDayClick(day) {
-            if (!day || day.type !== 'actual') return;
-            
-            // Show overlay with participant schedule details
-            this.showScheduleOverlay(day);
-        },
-        // Owner selects a date as planned date via button
-        selectDateAsPlanned: requireOwner(
-            function () { return this.huddle; },
-            'Only the owner can select planned dates.',
-            function (dateKey) {
-                const isNowPlanned = this.huddle.togglePlannedDate(dateKey, this.currentUser);
-                this.saveHuddleData();
-                if (isNowPlanned) {
-                    this.toast.success(`${formatDate(dateKey)} added to planned dates.`);
-                } else {
-                    this.toast.info(`${formatDate(dateKey)} removed from planned dates.`);
-                }
-            }
-        )
+        }
     }
 };
 </script>

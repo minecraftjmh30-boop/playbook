@@ -82,4 +82,30 @@ export class HuddleApi extends BaseApi {
             joined: data.joined
         };
     }
+
+    /**
+     * Remove a participant from a huddle. Owner only.
+     * @param {string} huddleId - Huddle ID.
+     * @param {string} userId - User ID to remove.
+     * @returns {Promise<import('../models/Huddle.js').Huddle>} The updated huddle.
+     */
+    async removeParticipant(huddleId, userId) {
+        const data = await this.delete(`/huddles/${huddleId}/participants/${userId}`);
+        // Owner remove returns { huddle }, so parse it
+        if (data && data.huddle) {
+            return ModelFactory.huddle(data.huddle);
+        }
+        // If no body returned, the caller should reload
+        return null;
+    }
+
+    /**
+     * Leave a huddle. Member removes themselves.
+     * @param {string} huddleId - Huddle ID.
+     * @param {string} userId - The user's own ID.
+     * @returns {Promise<void>}
+     */
+    async leave(huddleId, userId) {
+        await this.delete(`/huddles/${huddleId}/participants/${userId}`);
+    }
 }
