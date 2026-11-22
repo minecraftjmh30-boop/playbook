@@ -64,10 +64,48 @@ function getTheme() {
     return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
 }
 
+/**
+ * Trim a string and strip HTML tags, optionally enforcing a max length.
+ * Returns null if the value is not a string.
+ * @param {*} value - The value to check.
+ * @param {object} [opts] - Options.
+ * @param {number} [opts.max] - Maximum allowed length after cleaning.
+ * @returns {string|null} The cleaned string, or null if invalid.
+ */
+function cleanText(value, opts) {
+    opts = opts || {};
+    if (typeof value !== 'string') return null;
+    let cleaned = value.trim().replace(/<[^>]*>/g, '');
+    if (opts.max !== undefined && cleaned.length > opts.max) return null;
+    return cleaned;
+}
+
+/**
+ * Check if a value matches the app's unpadded date-key format (YYYY-M-D).
+ * Month and day are not zero-padded.
+ * @param {*} value - The value to check.
+ * @returns {boolean} True if the value is a valid date key.
+ */
+function isDateKey(value) {
+    return typeof value === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(value);
+}
+
+/**
+ * Check if a value matches the time format (HH:MM).
+ * @param {*} value - The value to check.
+ * @returns {boolean} True if the value is a valid time string.
+ */
+function isTime(value) {
+    return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+}
+
 export {
     formatDate,
     sanitizeInput,
     getDateKey,
     isSameDay,
-    getTheme
+    getTheme,
+    cleanText,
+    isDateKey,
+    isTime
 };

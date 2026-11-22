@@ -4,6 +4,9 @@
 /.junie/
 /documents/
 .env
-.env
-!.env
-package-lock.json
+firebase-service-account.json
+*.p12
+*.pem
+/.agents/
+/.claude/
+/.firebase/

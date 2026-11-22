@@ -2,12 +2,15 @@
  * Central authentication state and session helpers.
  *
  * Provides a reactive `auth` object that the rest of the app reads
- * to know whether a user is signed in. Only this module imports
- * `AuthApi`; pages call the functions exported here.
+ * to know whether a user is signed in. Integrates with Firebase Auth
+ * state listener instead of HTTP session restore.
  */
 
 import { reactive } from 'vue';
 import { AuthApi } from '../api/AuthApi.js';
+import { BaseApi } from '../api/BaseApi.js';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth as firebaseAuth } from '../core/firebase.js';
 
 /**
  * Reactive authentication state.
@@ -22,16 +25,15 @@ const api = new AuthApi();
 
 /**
  * Cached promise so that parallel calls to `restoreSession()` share
- * a single network request.
+ * a single auth state check.
  * @type {Promise<import('../models/User.js').User>|null}
  */
 let restorePromise = null;
 
 /**
- * Restore the session by calling `GET /api/auth/me`.
+ * Restore the session using Firebase Auth state listener.
  *
- * Caches the promise so parallel callers (e.g. two components that
- * mount before navigation settles) share one request.
+ * Caches the promise so parallel callers share one request.
  *
  * @returns {Promise<import('../models/User.js').User|null>}
  */
@@ -95,6 +97,7 @@ export async function logout() {
         await api.logout();
     } finally {
         auth.user = null;
+        BaseApi.clearCache();
     }
 }
 
@@ -103,4 +106,19 @@ export async function logout() {
  */
 export function isAdmin() {
     return auth.user !== null && auth.user.isAdmin;
+}
+
+/**
+ * Watch Firebase Auth state changes and update reactive auth.user.
+ * This is called once at app startup to keep auth state in sync
+ * if the user logs out from another tab.
+ */
+export function watchAuthState() {
+    onAuthStateChanged(firebaseAuth, async (firebaseUser) => {
+        if (!firebaseUser && auth.user !== null) {
+            // User was signed out (possibly from another tab)
+            auth.user = null;
+            BaseApi.clearCache();
+        }
+    });
 }

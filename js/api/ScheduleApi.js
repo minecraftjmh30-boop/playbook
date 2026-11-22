@@ -1,12 +1,22 @@
 /**
  * API client for schedule endpoints.
  *
- * Wraps `/api/schedule` and `/api/huddles/:id/schedules`, returning
- * {@link Schedule} instances so the caller never sees raw JSON.
+ * Uses Firestore directly instead of HTTP endpoints.
+ * Returns {@link Schedule} instances.
  */
 
 import { BaseApi } from './BaseApi.js';
 import { Schedule } from '../collections/Schedule.js';
+import { auth } from '../core/firebase.js';
+import {
+    doc,
+    getDoc,
+    setDoc,
+    collection,
+    getDocs,
+    query,
+    where
+} from 'firebase/firestore';
 
 export class ScheduleApi extends BaseApi {
     /**
@@ -14,8 +24,18 @@ export class ScheduleApi extends BaseApi {
      * @returns {Promise<Schedule>} The user's schedule.
      */
     async get() {
-        const data = await this.get('/schedule');
-        return Schedule.fromApi(data);
+        try {
+            const user = auth.currentUser;
+            if (!user) throw BaseApi.toApiError({ code: 'unauthenticated', message: 'Not authenticated' });
+
+            const snap = await getDoc(doc(this.firestore, 'schedules', user.uid));
+            if (!snap.exists()) {
+                return Schedule.fromApi({ entries: [] });
+            }
+            return Schedule.fromApi(snap.data());
+        } catch (err) {
+            throw BaseApi.toApiError(err);
+        }
     }
 
     /**
@@ -24,9 +44,16 @@ export class ScheduleApi extends BaseApi {
      * @returns {Promise<Schedule>} The saved schedule.
      */
     async save(schedule) {
-        const apiData = schedule.toApi();
-        const data = await this.put('/schedule', apiData);
-        return Schedule.fromApi(data);
+        try {
+            const user = auth.currentUser;
+            if (!user) throw BaseApi.toApiError({ code: 'unauthenticated', message: 'Not authenticated' });
+
+            const apiData = schedule.toApi();
+            await setDoc(doc(this.firestore, 'schedules', user.uid), apiData);
+            return Schedule.fromApi(apiData);
+        } catch (err) {
+            throw BaseApi.toApiError(err);
+        }
     }
 
     /**
@@ -36,11 +63,29 @@ export class ScheduleApi extends BaseApi {
      * @returns {Promise<Object<string, Schedule>>} Schedules keyed by user ID.
      */
     async forHuddle(huddleId) {
-        const data = await this.get(`/huddles/${huddleId}/schedules`);
-        const schedules = {};
-        for (const [userId, rawEntries] of Object.entries(data)) {
-            schedules[userId] = Schedule.fromApi({ entries: rawEntries });
+        try {
+            // Get huddle to find members
+            const huddleDoc = await getDoc(doc(this.firestore, 'huddles', huddleId));
+            if (!huddleDoc.exists()) {
+                throw BaseApi.toApiError({ code: 'not-found', message: 'Huddle not found' });
+            }
+
+            const members = huddleDoc.data().members || [];
+            const schedules = {};
+
+            // Fetch each member's schedule
+            for (const uid of members) {
+                const snap = await getDoc(doc(this.firestore, 'schedules', uid));
+                if (snap.exists()) {
+                    schedules[uid] = Schedule.fromApi(snap.data());
+                } else {
+                    schedules[uid] = Schedule.fromApi({ entries: [] });
+                }
+            }
+
+            return schedules;
+        } catch (err) {
+            throw BaseApi.toApiError(err);
         }
-        return schedules;
     }
 }

@@ -7,7 +7,8 @@ import ProfilePage from '../pages/profile/ProfilePage.vue';
 import CreateHuddlePage from '../pages/create-huddle/CreateHuddlePage.vue';
 import HuddlePage from '../pages/huddle/HuddlePage.vue';
 import NotFoundPage from '../pages/not-found/NotFoundPage.vue';
-import { restoreSession, auth, isAdmin } from './auth.js';
+import { restoreSession, auth, isAdmin, watchAuthState } from './auth.js';
+import { BaseApi } from '../api/BaseApi.js';
 
 const routes = [
     { path: '/', name: 'Home', component: HomePage, meta: { requiresAuth: true } },
@@ -24,6 +25,14 @@ const router = createRouter({
     history: createWebHistory(),
     routes
 });
+
+// Assign the unauthorized handler so API calls can redirect on 401
+BaseApi.onUnauthorized = () => {
+    router.push({ name: 'Login' });
+};
+
+// Watch for auth state changes (e.g. logout from another tab)
+watchAuthState();
 
 /**
  * Navigation guard: enforce auth state before every route change.

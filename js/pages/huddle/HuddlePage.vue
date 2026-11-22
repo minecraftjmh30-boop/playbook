@@ -177,9 +177,8 @@ export default {
             // Chat send in-flight flag
             sending: false,
 
-            // Polling
-            pollTimer: null,
-            pollRequestInFlight: false,
+            // Real-time message subscription
+            messageUnsubscribe: null,
 
             // Schedule preview data
             today: new Date(),
@@ -236,8 +235,8 @@ export default {
     },
 
     beforeUnmount() {
-        // Clear polling interval when leaving the page
-        this.stopPolling();
+        // Unsubscribe from real-time messages when leaving the page
+        this.stopMessageSubscription();
     },
 
     methods: {
@@ -250,7 +249,7 @@ export default {
             this.status = 'loading';
             this.messagesStatus = 'loading';
             this.huddle = null;
-            this.stopPolling();
+            this.stopMessageSubscription();
 
             const idParam = this.route.query.id;
             const codeParam = this.route.query.code;
@@ -291,14 +290,12 @@ export default {
                     this.currentMonthView = new Date(startDate.getFullYear(), startDate.getMonth(), 1);
                 }
 
-                // Load messages
+                // Load messages and start real-time subscription
                 await this.loadMessages();
+                this.startMessageSubscription();
 
                 // Load participant schedules for the overlay
                 await this.loadSchedules();
-
-                // Start polling for new messages
-                this.startPolling();
 
             } catch (err) {
                 if (err instanceof ApiError && (err.status === 404 || err.status === 403)) {
@@ -329,48 +326,25 @@ export default {
         },
 
         /**
-         * Start polling for new messages every 5 seconds.
+         * Start real-time message subscription using onSnapshot.
          */
-        startPolling() {
-            this.stopPolling();
-            this.pollTimer = setInterval(() => {
-                this.pollForMessages();
-            }, 5000);
+        startMessageSubscription() {
+            this.stopMessageSubscription();
+            if (!this.huddle) return;
+
+            this.messageUnsubscribe = this.messageApi.subscribe(this.huddle.id, (messages) => {
+                this.huddle.messages.setAll(messages);
+                this.messagesStatus = 'success';
+            });
         },
 
         /**
-         * Stop the polling interval.
+         * Stop the real-time message subscription.
          */
-        stopPolling() {
-            if (this.pollTimer) {
-                clearInterval(this.pollTimer);
-                this.pollTimer = null;
-            }
-            this.pollRequestInFlight = false;
-        },
-
-        /**
-         * Poll for new messages since the last known message.
-         * Skips if a request is already in flight. Stops on 403/404.
-         */
-        async pollForMessages() {
-            if (!this.huddle || this.pollRequestInFlight) return;
-            const latestSentAt = this.huddle.messages.latestSentAt;
-            if (!latestSentAt) return;
-
-            this.pollRequestInFlight = true;
-            try {
-                const newMessages = await this.messageApi.list(this.huddle.id, { after: latestSentAt });
-                if (newMessages.length > 0) {
-                    this.huddle.messages.append(newMessages);
-                }
-            } catch (err) {
-                // Stop polling if we're no longer a member
-                if (err instanceof ApiError && (err.status === 403 || err.status === 404)) {
-                    this.stopPolling();
-                }
-            } finally {
-                this.pollRequestInFlight = false;
+        stopMessageSubscription() {
+            if (this.messageUnsubscribe) {
+                this.messageUnsubscribe();
+                this.messageUnsubscribe = null;
             }
         },
 
