@@ -36,6 +36,22 @@
                 </Transition>
             </div>
         </section>
+
+        <!-- Invitations section: only shown when there are pending invitations -->
+        <section v-if="invitationsLoaded || invitationsStatus === 'loading'" id="invitations">
+            <div class="container my-4">
+                <div v-if="invitationsStatus === 'loading'">
+                    <ListSkeleton :rows="3" />
+                </div>
+                <InvitationList 
+                    v-else-if="pendingInvitations.length > 0" 
+                    :invitations="pendingInvitations" 
+                    :busy-id="invitationsBusyId"
+                    @accept="acceptInvitation"
+                    @decline="declineInvitation"
+                />
+            </div>
+        </section>
         <JoinHuddleModal :show="showJoinModal" v-model="joinCode" @close="showJoinModal = false" @join="joinHuddle"></JoinHuddleModal>
         <ConfirmModal ref="confirm" />
     </main>
@@ -50,10 +66,13 @@ import { store } from '../../core/store.js';
 import { auth } from '../../core/auth.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
 import { HuddleApi } from '../../api/HuddleApi.js';
+import { InvitationApi } from '../../api/InvitationApi.js';
 import { ApiError } from '../../api/ApiError.js';
 import AppHero from '../../components/main/AppHero.vue';
 import HuddleCard from '../../components/huddle/HuddleCard.vue';
 import HuddleCardSkeleton from '../../components/skeleton/HuddleCardSkeleton.vue';
+import InvitationList from '../../components/huddle/InvitationList.vue';
+import ListSkeleton from '../../components/skeleton/ListSkeleton.vue';
 import SearchInput from '../../components/ui/SearchInput.vue';
 import ErrorState from '../../components/ui/ErrorState.vue';
 import EmptyState from '../../components/ui/EmptyState.vue';
@@ -61,10 +80,11 @@ import JoinHuddleModal from '../../components/modals/JoinHuddleModal.vue';
 import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 
 const huddleApi = new HuddleApi();
+const invitationApi = new InvitationApi();
 
 export default {
     name: 'HomePage',
-    components: { AppHero, HuddleCard, HuddleCardSkeleton, SearchInput, ErrorState, EmptyState, JoinHuddleModal, ConfirmModal },
+    components: { AppHero, HuddleCard, HuddleCardSkeleton, InvitationList, ListSkeleton, SearchInput, ErrorState, EmptyState, JoinHuddleModal, ConfirmModal },
     setup() {
         const toast = inject(ToastKey);
         const router = useRouter();
@@ -82,7 +102,10 @@ export default {
             showMyHuddlesOnly: false,
             searchQuery: '',
             status: 'idle',
-            error: null
+            error: null,
+            // Invitations
+            invitationsStatus: 'idle',
+            invitationsBusyId: null
         };
     },
     computed: {
@@ -96,10 +119,30 @@ export default {
                 : store.huddles.forMember(this.currentUser);
 
             return list.filter(huddle => huddle.matches(this.searchQuery));
+        },
+
+        /**
+         * Pending invitations for the current user.
+         * @returns {Array}
+         */
+        pendingInvitations() {
+            if (!this.currentUser) {
+                return [];
+            }
+            return store.invitations.forUser(this.currentUser);
+        },
+
+        /**
+         * Whether invitations have finished loading (ready or error).
+         * @returns {boolean}
+         */
+        invitationsLoaded() {
+            return this.invitationsStatus === 'ready';
         }
     },
     created() {
         this.loadHuddles();
+        this.loadInvitations();
     },
     methods: {
         /**
@@ -198,6 +241,65 @@ export default {
         },
         toggleMyHuddles() {
             this.showMyHuddlesOnly = !this.showMyHuddlesOnly;
+        },
+
+        /**
+         * Load pending invitations from the API and populate the store.
+         */
+        async loadInvitations() {
+            if (this.invitationsStatus === 'idle') {
+                this.invitationsStatus = 'loading';
+            }
+            try {
+                const invitations = await invitationApi.list();
+                store.invitations.setAll(invitations);
+                this.invitationsStatus = 'ready';
+            } catch (err) {
+                if (err instanceof ApiError && err.isUnauthorized) {
+                    return;
+                }
+                // Silently fail — invitations are optional
+                this.invitationsStatus = 'ready';
+            }
+        },
+
+        /**
+         * Accept a pending invitation via the API.
+         * Upserts the joined huddle into the store and removes the invitation.
+         * @param {string} invitationId
+         */
+        async acceptInvitation(invitationId) {
+            this.invitationsBusyId = invitationId;
+            try {
+                const huddle = await invitationApi.accept(invitationId);
+                store.huddles.upsert(huddle);
+                store.invitations.removeById(invitationId);
+                this.toast.success(`You joined "${huddle.name}"!`);
+                // Reload huddles so the new huddle appears in the grid
+                await this.loadHuddles();
+            } catch (err) {
+                this.toast.error('Failed to accept invitation.');
+            } finally {
+                this.invitationsBusyId = null;
+            }
+        },
+
+        /**
+         * Decline a pending invitation via the API.
+         * Removes the invitation from the store.
+         * @param {string} invitationId
+         */
+        async declineInvitation(invitationId) {
+            this.invitationsBusyId = invitationId;
+            try {
+                await invitationApi.decline(invitationId);
+                store.invitations.removeById(invitationId);
+                this.toast.info('Invitation declined.');
+            } catch (err) {
+                this.toast.error('Failed to decline invitation.');
+            } finally {
+                this.invitationsBusyId = null;
+            }
         }
     }
 };

@@ -5,7 +5,7 @@
                 <nav class="profile-nav">
                     <ul class="nav flex-column">
                         <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-main')">Profile Info</a></li>
-                        <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-huddles')">Huddle Invitations</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-huddles')">Huddles I'm In</a></li>
                         <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-friends')">Friends</a></li>
                         <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-settings')">Settings</a></li>
                     </ul>
@@ -17,7 +17,7 @@
                     <ProfileInfo :user-info="userInfo"></ProfileInfo>
                 </section>
                 <section ref="profile-huddles" class="profile-section mb-5">
-                    <h4>Huddle Invitations</h4>
+                    <h4>Huddles I'm In</h4>
                     <div class="card mb-4">
                         <div class="card-header">Huddles I'm In</div>
                         <ul class="list-group list-group-flush">
@@ -27,25 +27,6 @@
                             </li>
                         </ul>
                         <div v-if="myHuddles.length === 0" class="card-body text-muted text-center">You're not in any huddles yet.</div>
-                    </div>
-                    <div class="card mb-4">
-                        <div class="card-header">Pending Invitations</div>
-                        <ul class="list-group list-group-flush">
-                            <li v-for="invitation in pendingInvitations" :key="invitation.id" class="list-group-item d-flex justify-content-between align-items-center">
-                                <div><strong>{{ invitation.huddleName }}</strong><p class="mb-0 small text-muted">Invited by {{ invitation.invitedBy }}</p></div>
-                                <div><button class="btn btn-success btn-sm me-1" @click="acceptInvitation(invitation)">Accept</button><button class="btn btn-secondary btn-sm" @click="declineInvitation(invitation)">Decline</button></div>
-                            </li>
-                        </ul>
-                        <div v-if="pendingInvitations.length === 0" class="card-body text-muted text-center">No pending invitations.</div>
-                    </div>
-                    <div class="card">
-                        <div class="card-header">Join a Huddle</div>
-                        <div class="card-body">
-                            <div class="input-group">
-                                <input type="text" class="form-control" placeholder="Enter huddle code" v-model="joinHuddleCode" @keyup.enter="joinHuddleFromProfile">
-                                <button class="btn btn-primary" type="button" @click="joinHuddleFromProfile">Join</button>
-                            </div>
-                        </div>
                     </div>
                 </section>
                 <section ref="profile-friends" class="profile-section mb-5">
@@ -63,7 +44,6 @@
 </template>
 
 <script>
-import { sanitizeInput } from '../../core/utils.js';
 import { computed, inject } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
@@ -98,11 +78,8 @@ export default {
             friends: [],
             pendingRequests: [],
             friendCode: '',
-            // Huddle invitations
-            myHuddles: [],
-            pendingInvitations: [],
-            joinHuddleCode: '',
-            // Confirmation modal (handled by ConfirmModal component)
+            // Huddles
+            myHuddles: []
         };
     },
     async mounted() {
@@ -135,49 +112,6 @@ export default {
             if (this.currentUser) {
                 // Huddles where user is a participant
                 this.myHuddles = store.huddles.forMember(this.currentUser);
-
-                // Pending invitations for this user
-                this.pendingInvitations = store.invitations.forUser(this.currentUser);
-            }
-        },
-        async acceptInvitation(invitation) {
-            const huddle = store.huddles.findById(invitation.huddleId);
-            if (huddle) {
-                invitation.accept(store.huddles);
-                this.removeInvitation(invitation);
-                this.loadHuddleData();
-                this.toast.success(`You accepted the invitation to "${huddle.name}".`);
-            }
-        },
-        async declineInvitation(invitation) {
-            invitation.decline(store.huddles);
-            this.removeInvitation(invitation);
-            this.loadHuddleData();
-            this.toast.info('Invitation declined.');
-        },
-        removeInvitation(invitation) {
-            store.invitations.removeById(invitation.id);
-        },
-        async joinHuddleFromProfile() {
-            const code = sanitizeInput(this.joinHuddleCode.trim());
-            if (!code) {
-                this.toast.error('Please enter a huddle code.');
-                return;
-            }
-
-            if (this.currentUser) {
-                const { huddle, joined } = store.huddles.joinByCode(code, this.currentUser);
-                if (huddle) {
-                    this.joinHuddleCode = '';
-                    this.loadHuddleData();
-                    if (joined) {
-                        this.toast.success(`Joined "${huddle.name}"!`);
-                    } else {
-                        this.toast.info('You are already a member of this huddle.');
-                    }
-                } else {
-                    this.toast.error('Invalid huddle code!');
-                }
             }
         },
         removeFriend(id) {

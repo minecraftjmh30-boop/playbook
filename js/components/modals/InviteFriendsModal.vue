@@ -9,7 +9,7 @@
                 <span>{{ friend.name }}</span>
                 <span v-if="participantIds.includes(friend.id)" class="badge bg-success">Participant</span>
                 <span v-else-if="pendingIds.includes(friend.id)" class="badge bg-info">Pending</span>
-                <button v-else class="btn btn-sm btn-primary" @click="onInvite(friend.id)">Invite</button>
+                <button v-else class="btn btn-sm btn-primary" @click="inviteFriend(friend.id)">Invite</button>
             </li>
         </ul>
         <template #footer>
@@ -46,7 +46,7 @@ export default {
             /** Current search query text. */
             searchQuery: '',
             /** Callback invoked when inviting a friend. */
-            onInvite: null
+            inviteCallback: null
         };
     },
     computed: {
@@ -73,14 +73,14 @@ export default {
             this.friends = friends;
             this.participantIds = participantIds;
             this.pendingIds = pendingIds;
-            this.onInvite = onInvite;
+            this.inviteCallback = onInvite;
             this.searchQuery = '';
             this.show = true;
         },
         close() {
             this.show = false;
             this.searchQuery = '';
-            this.onInvite = null;
+            this.inviteCallback = null;
         },
         /** Handle search input changes. */
         onSearch(event) {
@@ -90,9 +90,9 @@ export default {
          * Handle inviting a friend.
          * @param {string} friendId - The ID of the friend to invite.
          */
-        onInvite(friendId) {
-            if (this.onInvite) {
-                this.onInvite(friendId);
+        inviteFriend(friendId) {
+            if (this.inviteCallback) {
+                this.inviteCallback(friendId);
             }
             this.$emit('invite', friendId);
         }

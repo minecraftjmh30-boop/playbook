@@ -108,4 +108,15 @@ export class HuddleApi extends BaseApi {
     async leave(huddleId, userId) {
         await this.delete(`/huddles/${huddleId}/participants/${userId}`);
     }
+
+    /**
+     * Invite a friend to join a huddle. Owner only.
+     * @param {string} huddleId - Huddle ID.
+     * @param {string} userId - User ID of the friend to invite.
+     * @returns {Promise<import('../models/Huddle.js').Huddle>} The updated huddle.
+     */
+    async invite(huddleId, userId) {
+        const data = await this.post(`/huddles/${huddleId}/invite`, { userId });
+        return ModelFactory.huddle(data.huddle);
+    }
 }

@@ -188,10 +188,7 @@ export default {
 
             // API instances
             huddleApi: new HuddleApi(),
-            messageApi: new MessageApi(),
-
-            // Invite friends modal
-            friends: []
+            messageApi: new MessageApi()
         };
     },
 
@@ -598,38 +595,40 @@ export default {
             this.showScheduleOverlay(day);
         },
 
-        // Invite friends modal (kept in-memory until commit 18)
-        loadFriends() {
-            if (auth.user) {
-                this.friends = auth.user.searchFriends('');
-            } else {
-                this.friends = [];
-            }
-        },
-
-        async openInviteModal() {
-            await this.loadFriends();
+        /**
+         * Open the invite friends modal.
+         * Friends come from auth.user.friends; no separate load needed.
+         */
+        openInviteModal() {
+            if (!this.huddle || !auth.user) return;
+            const friends = auth.user.friends || [];
             this.$refs.inviteFriends.open({
-                friends: this.friends,
-                participantIds: this.huddle ? this.huddle.participants || [] : [],
-                pendingIds: this.huddle ? this.huddle.pendingInvites || [] : [],
+                friends,
+                participantIds: this.huddle.participants || [],
+                pendingIds: this.huddle.pendingInvites || [],
                 onInvite: (friendId) => this.inviteFriend(friendId)
             });
         },
 
-        inviteFriend(friendId) {
+        /**
+         * Invite a friend to join the huddle via the API.
+         * @param {string} friendId - User ID of the friend to invite.
+         */
+        async inviteFriend(friendId) {
             if (!this.huddle) return;
-            const result = this.huddle.invite(friendId, this.currentUser);
-            if (result === 'participant') {
-                this.toast.info(`${friendId} is already a participant.`);
-                return;
+            try {
+                const updated = await this.huddleApi.invite(this.huddle.id, friendId);
+                store.huddles.upsert(updated);
+                this.huddle = updated;
+                const friendName = this.huddle.nameOf(friendId);
+                this.toast.success(`Invitation sent to ${friendName}!`);
+            } catch (err) {
+                if (err instanceof ApiError && err.status === 409) {
+                    this.toast.info('This friend is already invited or a participant.');
+                } else {
+                    this.toast.error('Failed to send invitation.');
+                }
             }
-            if (result === 'pending') {
-                this.toast.info(`${friendId} already has a pending invitation.`);
-                return;
-            }
-            store.huddles.upsert(this.huddle);
-            this.toast.success(`Invitation sent to ${friendId}!`);
         }
     }
 };
