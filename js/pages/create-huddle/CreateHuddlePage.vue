@@ -7,7 +7,18 @@
             <div class="col-md-6">
                 <div class="card shadow">
                     <div class="card-body">
-                        <form @submit.prevent="handleSubmit" novalidate>
+                        <div v-if="status === 'loading'" class="mb-4">
+                            <SkeletonBlock shape="text" width="60%" height="1.25rem" class="mb-3" />
+                            <SkeletonBlock shape="text" width="100%" height="1rem" class="mb-3" />
+                            <SkeletonBlock shape="text" width="80%" height="1rem" class="mb-3" />
+                            <SkeletonBlock shape="text" width="100%" height="3rem" class="mb-3" />
+                            <SkeletonBlock shape="text" width="70%" height="1rem" class="mb-3" />
+                            <div class="row">
+                                <div class="col-md-6 mb-3"><SkeletonBlock shape="text" width="100%" height="2.4rem" /></div>
+                                <div class="col-md-6 mb-3"><SkeletonBlock shape="text" width="100%" height="2.4rem" /></div>
+                            </div>
+                        </div>
+                        <form v-else @submit.prevent="handleSubmit" novalidate>
                             <div class="mb-3">
                                 <label for="name" class="form-label">Huddle Name</label>
                                 <input type="text" class="form-control" :class="{'is-invalid': submitted && formErrors.name, 'is-valid': submitted && !formErrors.name && huddle.name}" id="name" v-model="huddle.name" required minlength="3" placeholder="Enter huddle name">
@@ -29,8 +40,14 @@
                             </div>
                             <div class="d-flex justify-content-between">
                                 <a href="#" @click.prevent="cancel" class="btn btn-secondary">Cancel</a>
-                                <button v-if="isEditMode" type="submit" class="btn btn-warning">Update Huddle</button>
-                                <button v-else type="submit" class="btn btn-success">Create Huddle</button>
+                                <button v-if="isEditMode" type="submit" class="btn btn-warning" :disabled="saving">
+                                    <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+                                    Update Huddle
+                                </button>
+                                <button v-else type="submit" class="btn btn-success" :disabled="saving">
+                                    <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+                                    Create Huddle
+                                </button>
                             </div>
                         </form>
                     </div>
@@ -48,9 +65,15 @@ import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
 import { auth } from '../../core/auth.js';
 import { Huddle } from '../../models/Huddle.js';
+import { HuddleApi } from '../../api/HuddleApi.js';
+import { ApiError } from '../../api/ApiError.js';
+import SkeletonBlock from '../../components/skeleton/SkeletonBlock.vue';
+
+const huddleApi = new HuddleApi();
 
 export default {
     name: 'CreateHuddlePage',
+    components: { SkeletonBlock },
     setup() {
         const toast = inject(ToastKey);
         const route = useRoute();
@@ -65,19 +88,17 @@ export default {
     data() {
         const rawId = this.route.query.id;
 
-        const existingHuddle = rawId
-            ? store.huddles.findById(rawId)
-            : null;
-
         return {
-            editId: rawId,
-            huddle: existingHuddle ? existingHuddle.clone() : new Huddle(),
+            editId: rawId || null,
+            huddle: new Huddle(),
             formErrors: {
                 name: '',
                 description: '',
                 location: ''
             },
-            submitted: false
+            submitted: false,
+            status: 'idle',
+            saving: false
         };
     },
     computed: {
@@ -85,12 +106,81 @@ export default {
             return this.editId !== null;
         }
     },
+    created() {
+        if (this.isEditMode) {
+            this.loadHuddleForEdit();
+        } else {
+            this.setDefaultValues();
+        }
+    },
     methods: {
+        /**
+         * Load an existing huddle from the API (or store) for editing.
+         * Shows skeleton blocks while the huddle is fetched.
+         */
+        async loadHuddleForEdit() {
+            const existing = store.huddles.findById(this.editId);
+            if (existing) {
+                if (!existing.isOwner(this.currentUser)) {
+                    this.toast.error('You can only edit huddles you own.');
+                    this.router.push('/');
+                    return;
+                }
+                this.huddle = existing.clone();
+                this.status = 'ready';
+            } else {
+                this.status = 'loading';
+                try {
+                    const huddle = await huddleApi.get(this.editId);
+                    if (!huddle.isOwner(this.currentUser)) {
+                        this.toast.error('You can only edit huddles you own.');
+                        this.router.push('/');
+                        return;
+                    }
+                    this.huddle = huddle.clone();
+                    store.huddles.upsert(huddle);
+                    this.status = 'ready';
+                } catch (err) {
+                    if (err instanceof ApiError) {
+                        this.toast.error(err.message || 'Failed to load huddle');
+                    }
+                    this.router.push('/');
+                }
+            }
+        },
+        /**
+         * Set default values for a new huddle: location 'Virtual' and
+         * time frame pre-filled with today to today + 14 days.
+         */
+        setDefaultValues() {
+            this.huddle.location = 'Virtual';
+            const now = new Date();
+            this.huddle.startDate = this.toLocalISOString(now);
+            const endDate = new Date(now);
+            endDate.setDate(endDate.getDate() + 14);
+            this.huddle.endDate = this.toLocalISOString(endDate);
+        },
+        /**
+         * Convert a Date to a datetime-local input value string (YYYY-MM-DDTHH:MM).
+         * @param {Date} date
+         * @returns {string}
+         */
+        toLocalISOString(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            const hours = String(date.getHours()).padStart(2, '0');
+            const minutes = String(date.getMinutes()).padStart(2, '0');
+            return `${year}-${month}-${day}T${hours}:${minutes}`;
+        },
         validateForm() {
             this.formErrors = this.huddle.validate();
             return this.huddle.isValid();
         },
-        handleSubmit() {
+        /**
+         * Handle form submission: create or update the huddle via the API.
+         */
+        async handleSubmit() {
             this.submitted = true;
 
             if (!this.validateForm()) {
@@ -98,44 +188,39 @@ export default {
                 return;
             }
 
-            const currentUser = this.currentUser || 'Anonymous';
+            this.saving = true;
+            try {
+                const sanitizedName = sanitizeInput(this.huddle.name.trim());
+                const sanitizedDescription = sanitizeInput(this.huddle.description.trim());
+                const sanitizedLocation = sanitizeInput(this.huddle.location.trim()) || 'Virtual';
 
-            // Sanitize inputs
-            const sanitizedName = sanitizeInput(this.huddle.name.trim());
-            const sanitizedDescription = sanitizeInput(this.huddle.description.trim());
-            const sanitizedLocation = sanitizeInput(this.huddle.location.trim());
+                this.huddle.name = sanitizedName;
+                this.huddle.description = sanitizedDescription;
+                this.huddle.location = sanitizedLocation;
+                this.huddle.startDate = this.huddle.startDate || null;
+                this.huddle.endDate = this.huddle.endDate || null;
 
-            if (this.isEditMode) {
-                // Update existing huddle — edit a clone, then replace it
-                const existing = store.huddles.findById(this.editId);
-                if (existing && existing.isOwner(currentUser)) {
-                    this.huddle.name = sanitizedName;
-                    this.huddle.description = sanitizedDescription;
-                    this.huddle.location = sanitizedLocation || 'Virtual';
-                    this.huddle.startDate = this.huddle.startDate || null;
-                    this.huddle.endDate = this.huddle.endDate || null;
-                    store.huddles.upsert(this.huddle);
+                if (this.isEditMode) {
+                    const updated = await huddleApi.update(this.huddle);
+                    store.huddles.upsert(updated);
                     this.toast.success(`Huddle "${sanitizedName}" updated successfully!`);
                     this.router.push({ path: '/huddle', query: { id: this.editId } });
                 } else {
-                    this.toast.error('You can only edit huddles you own.');
+                    const created = await huddleApi.create(this.huddle);
+                    store.huddles.upsert(created);
+                    this.toast.success(`Huddle "${sanitizedName}" created successfully!`);
+                    this.router.push({ path: '/huddle', query: { id: created.id } });
                 }
-            } else {
-                // Create a new huddle
-                const newHuddle = new Huddle({
-                    name: sanitizedName,
-                    description: sanitizedDescription,
-                    location: sanitizedLocation || 'Virtual',
-                    owner: currentUser,
-                    startDate: this.huddle.startDate || null,
-                    endDate: this.huddle.endDate || null,
-                    participants: [currentUser]
-                });
-
-                store.huddles.add(newHuddle);
-
-                this.toast.success(`Huddle "${sanitizedName}" created successfully!`);
-                this.router.push('/');
+            } catch (err) {
+                if (err instanceof ApiError && err.fields) {
+                    this.formErrors.name = err.fields.name || '';
+                    this.formErrors.description = err.fields.description || '';
+                    this.formErrors.location = err.fields.location || '';
+                } else {
+                    this.toast.error(err.message || 'Failed to save huddle');
+                }
+            } finally {
+                this.saving = false;
             }
         },
         cancel() {
