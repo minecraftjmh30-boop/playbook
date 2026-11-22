@@ -1,41 +1,32 @@
 <template>
-    <div class="d-flex flex-column min-vh-100">
-        <AppHeader></AppHeader>
-        <main class="container my-4 flex-grow-1">
-            <ScheduleTools :mode="mode" @set-mode="setMode"></ScheduleTools>
-            <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
-            <section class="row justify-content-center gap-2 mt-4">
-                <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
-                <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" @click="saveSchedule">Save</button>
-            </section>
-        </main>
-        <TimeRangeModal :show="showTimeModal" :modal-data="modalData" @close="closeModal" @save="saveTime"></TimeRangeModal>
-        <AppFooter></AppFooter>
-        <ToastComponent ref="toast" />
-    </div>
+    <main class="container my-4 flex-grow-1">
+        <ScheduleTools :mode="mode" @set-mode="setMode"></ScheduleTools>
+        <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
+        <section class="row justify-content-center gap-2 mt-4">
+            <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
+            <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" @click="saveSchedule">Save</button>
+        </section>
+    </main>
+    <TimeRangeModal :show="showTimeModal" :modal-data="modalData" @close="closeModal" @save="saveTime"></TimeRangeModal>
 </template>
 
 <script>
 import { getCookie, getDateKey } from '../../core/utils.js';
-import { provide, ref } from 'vue';
+import { inject } from 'vue';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
 import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
 import { Schedule } from '../../collections/Schedule.js';
-import AppHeader from '../../components/main/AppHeader.vue';
-import AppFooter from '../../components/main/AppFooter.vue';
 import ScheduleTools from '../../components/schedule/ScheduleTools.vue';
 import ScheduleCalendar from '../../components/schedule/ScheduleCalendar.vue';
 import TimeRangeModal from '../../components/modals/TimeRangeModal.vue';
-import ToastComponent from '../../components/ui/Toast.vue';
 
 export default {
     name: 'SchedulePage',
-    components: { AppHeader, AppFooter, ScheduleTools, ScheduleCalendar, TimeRangeModal, ToastComponent },
+    components: { ScheduleTools, ScheduleCalendar, TimeRangeModal },
     setup() {
-        const toast = ref(null);
-        provide(ToastKey, toast);
+        const toast = inject(ToastKey);
         return { toast };
     },
     data() {

@@ -1,44 +1,35 @@
 <template>
-    <div class="d-flex flex-column min-vh-100">
-        <header class="bg-primary-subtle"><h2 class="container">PlayBook</h2></header>
-        <main class="container flex-grow-1">
-            <header><h1>Welcome!</h1></header>
-            <form @submit.prevent="handleSubmit" novalidate>
-                <div class="mb-3">
-                    <label class="form-label">Email</label>
-                    <input type="email" class="form-control" :class="{'is-invalid': submitted && formErrors.email, 'is-valid': submitted && !formErrors.email && email}" v-model="email" required placeholder="Enter your email">
-                    <div class="invalid-feedback">{{ formErrors.email }}</div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Password</label>
-                    <input type="password" class="form-control" :class="{'is-invalid': submitted && formErrors.password, 'is-valid': submitted && !formErrors.password && password}" v-model="password" required placeholder="Enter your password">
-                    <div class="invalid-feedback">{{ formErrors.password }}</div>
-                </div>
-                <button type="submit" class="btn btn-primary w-100 mb-2" id="login">Login</button>
-                <div class="text-center my-2">OR</div>
-                <button type="button" class="btn btn-outline-secondary w-100" id="signup" @click="handleSignup">Sign-Up</button>
-            </form>
-        </main>
-        <AppFooter></AppFooter>
-        <ToastComponent ref="toast" />
-    </div>
+    <main class="container flex-grow-1">
+        <header><h1>Welcome!</h1></header>
+        <form @submit.prevent="handleSubmit" novalidate>
+            <div class="mb-3">
+                <label class="form-label">Email</label>
+                <input type="email" class="form-control" :class="{'is-invalid': submitted && formErrors.email, 'is-valid': submitted && !formErrors.email && email}" v-model="email" required placeholder="Enter your email">
+                <div class="invalid-feedback">{{ formErrors.email }}</div>
+            </div>
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+                <input type="password" class="form-control" :class="{'is-invalid': submitted && formErrors.password, 'is-valid': submitted && !formErrors.password && password}" v-model="password" required placeholder="Enter your password">
+                <div class="invalid-feedback">{{ formErrors.password }}</div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 mb-2" id="login">Login</button>
+            <div class="text-center my-2">OR</div>
+            <button type="button" class="btn btn-outline-secondary w-100" id="signup" @click="handleSignup">Sign-Up</button>
+        </form>
+    </main>
 </template>
 
 <script>
 import { sanitizeInput, setCookie, getUserIdByEmail } from '../../core/utils.js';
-import { provide, ref } from 'vue';
+import { inject } from 'vue';
 import { useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
-import AppFooter from '../../components/main/AppFooter.vue';
-import ToastComponent from '../../components/ui/Toast.vue';
 
 export default {
     name: 'LoginPage',
-    components: { AppFooter, ToastComponent },
     setup() {
-        const toast = ref(null);
+        const toast = inject(ToastKey);
         const router = useRouter();
-        provide(ToastKey, toast);
         return { toast, router };
     },
     data() {

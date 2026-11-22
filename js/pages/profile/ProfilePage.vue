@@ -1,96 +1,89 @@
 <template>
-    <div class="d-flex flex-column min-vh-100">
-        <AppHeader></AppHeader>
-        <main class="container my-5 flex-grow-1">
-            <div class="row">
-                <div class="col-md-3">
-                    <nav class="profile-nav">
-                        <ul class="nav flex-column">
-                            <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-main')">Profile Info</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-huddles')">Huddle Invitations</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-friends')">Friends</a></li>
-                            <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-settings')">Settings</a></li>
+    <main class="container my-5 flex-grow-1">
+        <div class="row">
+            <div class="col-md-3">
+                <nav class="profile-nav">
+                    <ul class="nav flex-column">
+                        <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-main')">Profile Info</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-huddles')">Huddle Invitations</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-friends')">Friends</a></li>
+                        <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-settings')">Settings</a></li>
+                    </ul>
+                </nav>
+            </div>
+            <div class="col-md-9">
+                <section ref="profile-main" class="profile-section mb-5">
+                    <h4>Profile Information</h4>
+                    <ProfileInfo :user-info="userInfo"></ProfileInfo>
+                </section>
+                <section ref="profile-huddles" class="profile-section mb-5">
+                    <h4>Huddle Invitations</h4>
+                    <div class="card mb-4">
+                        <div class="card-header">Huddles I'm In</div>
+                        <ul class="list-group list-group-flush">
+                            <li v-for="huddle in myHuddles" :key="huddle.id" class="list-group-item d-flex justify-content-between align-items-center">
+                                <div><strong>{{ huddle.name }}</strong><p class="mb-0 small text-muted">{{ huddle.description }}</p></div>
+                                <router-link :to="{ path: '/huddle', query: { id: huddle.id } }" class="btn btn-primary btn-sm">Go to Huddle</router-link>
+                            </li>
                         </ul>
-                    </nav>
-                </div>
-                <div class="col-md-9">
-                    <section ref="profile-main" class="profile-section mb-5">
-                        <h4>Profile Information</h4>
-                        <ProfileInfo :user-info="userInfo"></ProfileInfo>
-                    </section>
-                    <section ref="profile-huddles" class="profile-section mb-5">
-                        <h4>Huddle Invitations</h4>
-                        <div class="card mb-4">
-                            <div class="card-header">Huddles I'm In</div>
-                            <ul class="list-group list-group-flush">
-                                <li v-for="huddle in myHuddles" :key="huddle.id" class="list-group-item d-flex justify-content-between align-items-center">
-                                    <div><strong>{{ huddle.name }}</strong><p class="mb-0 small text-muted">{{ huddle.description }}</p></div>
-                                    <router-link :to="{ path: '/huddle', query: { id: huddle.id } }" class="btn btn-primary btn-sm">Go to Huddle</router-link>
-                                </li>
-                            </ul>
-                            <div v-if="myHuddles.length === 0" class="card-body text-muted text-center">You're not in any huddles yet.</div>
-                        </div>
-                        <div class="card mb-4">
-                            <div class="card-header">Pending Invitations</div>
-                            <ul class="list-group list-group-flush">
-                                <li v-for="invitation in pendingInvitations" :key="invitation.id" class="list-group-item d-flex justify-content-between align-items-center">
-                                    <div><strong>{{ invitation.huddleName }}</strong><p class="mb-0 small text-muted">Invited by {{ invitation.invitedBy }}</p></div>
-                                    <div><button class="btn btn-success btn-sm me-1" @click="acceptInvitation(invitation)">Accept</button><button class="btn btn-secondary btn-sm" @click="declineInvitation(invitation)">Decline</button></div>
-                                </li>
-                            </ul>
-                            <div v-if="pendingInvitations.length === 0" class="card-body text-muted text-center">No pending invitations.</div>
-                        </div>
-                        <div class="card">
-                            <div class="card-header">Join a Huddle</div>
-                            <div class="card-body">
-                                <div class="input-group">
-                                    <input type="text" class="form-control" placeholder="Enter huddle code" v-model="joinHuddleCode" @keyup.enter="joinHuddleFromProfile">
-                                    <button class="btn btn-primary" type="button" @click="joinHuddleFromProfile">Join</button>
-                                </div>
+                        <div v-if="myHuddles.length === 0" class="card-body text-muted text-center">You're not in any huddles yet.</div>
+                    </div>
+                    <div class="card mb-4">
+                        <div class="card-header">Pending Invitations</div>
+                        <ul class="list-group list-group-flush">
+                            <li v-for="invitation in pendingInvitations" :key="invitation.id" class="list-group-item d-flex justify-content-between align-items-center">
+                                <div><strong>{{ invitation.huddleName }}</strong><p class="mb-0 small text-muted">Invited by {{ invitation.invitedBy }}</p></div>
+                                <div><button class="btn btn-success btn-sm me-1" @click="acceptInvitation(invitation)">Accept</button><button class="btn btn-secondary btn-sm" @click="declineInvitation(invitation)">Decline</button></div>
+                            </li>
+                        </ul>
+                        <div v-if="pendingInvitations.length === 0" class="card-body text-muted text-center">No pending invitations.</div>
+                    </div>
+                    <div class="card">
+                        <div class="card-header">Join a Huddle</div>
+                        <div class="card-body">
+                            <div class="input-group">
+                                <input type="text" class="form-control" placeholder="Enter huddle code" v-model="joinHuddleCode" @keyup.enter="joinHuddleFromProfile">
+                                <button class="btn btn-primary" type="button" @click="joinHuddleFromProfile">Join</button>
                             </div>
                         </div>
-                    </section>
-                    <section ref="profile-friends" class="profile-section mb-5">
-                        <h4>Friends</h4>
-                        <ProfileFriends :friends="friends" :pending-requests="pendingRequests" :friend-code="friendCode" @remove-friend="removeFriend" @handle-request="handlePendingRequest" @add-friend="addFriend"></ProfileFriends>
-                    </section>
-                    <section ref="profile-settings" class="profile-section mb-5">
-                        <h4>Settings</h4>
-                        <ProfileSettings></ProfileSettings>
-                    </section>
-                </div>
+                    </div>
+                </section>
+                <section ref="profile-friends" class="profile-section mb-5">
+                    <h4>Friends</h4>
+                    <ProfileFriends :friends="friends" :pending-requests="pendingRequests" :friend-code="friendCode" @remove-friend="removeFriend" @handle-request="handlePendingRequest" @add-friend="addFriend"></ProfileFriends>
+                </section>
+                <section ref="profile-settings" class="profile-section mb-5">
+                    <h4>Settings</h4>
+                    <ProfileSettings @logout="handleLogout"></ProfileSettings>
+                </section>
             </div>
-        </main>
-        <AppFooter></AppFooter>
-        <ToastComponent ref="toast" />
-        <ConfirmModal ref="confirm" />
-    </div>
+        </div>
+    </main>
+    <ConfirmModal ref="confirm" />
 </template>
 
 <script>
 import { getCookie, sanitizeInput } from '../../core/utils.js';
-import { provide, ref } from 'vue';
-import { useRoute } from 'vue-router';
+import { inject } from 'vue';
+import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
+import { logout } from '../../core/auth.js';
 import { User } from '../../models/User.js';
 import { Invitation } from '../../models/Invitation.js';
-import AppHeader from '../../components/main/AppHeader.vue';
-import AppFooter from '../../components/main/AppFooter.vue';
 import ProfileInfo from '../../components/profile/ProfileInfo.vue';
 import ProfileFriends from '../../components/profile/ProfileFriends.vue';
 import ProfileSettings from '../../components/profile/ProfileSettings.vue';
-import ToastComponent from '../../components/ui/Toast.vue';
 import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 
 export default {
     name: 'ProfilePage',
-    components: { AppHeader, AppFooter, ProfileInfo, ProfileFriends, ProfileSettings, ToastComponent, ConfirmModal },
+    components: { ProfileInfo, ProfileFriends, ProfileSettings, ConfirmModal },
     setup() {
-        const toast = ref(null);
+        const toast = inject(ToastKey);
         const route = useRoute();
-        provide(ToastKey, toast);
-        return { toast, route };
+        const router = useRouter();
+        return { toast, route, router };
     },
     data() {
         return {
@@ -227,6 +220,10 @@ export default {
                 ref.scrollIntoView({behavior: 'smooth', block: 'start'});
                 window.history.pushState(null, '', `#${sectionId}`);
             }
+        },
+        async handleLogout() {
+            await logout();
+            this.router.push('/login');
         }
     }
 };

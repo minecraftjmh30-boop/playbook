@@ -29,6 +29,7 @@ import UnifiedModal from '../modals/UnifiedModal.vue';
 export default {
     name: 'ProfileSettings',
     components: { UnifiedModal },
+    emits: ['logout'],
     setup() {
         const toast = inject(ToastKey);
         const router = useRouter();
@@ -85,8 +86,7 @@ export default {
             this.toast.success('Password reset requested (simulated).');
         },
         handleLogout() {
-            document.cookie = 'currentUser=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-            this.router.push('/login');
+            this.$emit('logout');
         }
     },
 };

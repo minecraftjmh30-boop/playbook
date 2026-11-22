@@ -1,40 +1,35 @@
 <template>
-    <div class="d-flex flex-column min-vh-100">
-        <AppHeader></AppHeader>
-        <main class="container my-4 flex-grow-1">
-            <div class="row">
-                <div class="col-md-4">
-                    <div class="card mb-4">
-                        <div class="card-header">Huddle Schedule</div>
-                        <div class="card-body">
-                            <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="false" :overlay-status="getOverlayStatus" :selected-dates="huddle.selectedDates || []" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
-                        </div>
+    <main class="container my-4 flex-grow-1">
+        <div class="row">
+            <div class="col-md-4">
+                <div class="card mb-4">
+                    <div class="card-header">Huddle Schedule</div>
+                    <div class="card-body">
+                        <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="false" :overlay-status="getOverlayStatus" :selected-dates="huddle.selectedDates || []" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
                     </div>
-                    <div v-if="huddle.selectedDates && huddle.selectedDates.length > 0" class="card mb-4">
-                        <div class="card-header">Planned Dates</div>
-                        <ul class="list-group list-group-flush"><li v-for="date in huddle.selectedDates" :key="date" class="list-group-item">{{ formatDate(date) }}</li></ul>
-                    </div>
-                    <div v-if="currentUser && huddle.owner === currentUser" class="mb-3"><button class="btn btn-outline-primary w-100" @click="openInviteModal">Invite Friends</button></div>
-                    <div v-if="currentUser && huddle.owner !== currentUser" class="mb-3"><button class="btn btn-outline-danger w-100" @click="leaveHuddle">Leave Huddle</button></div>
-                    <HuddleParticipants :participants="allParticipants" :owner-id="huddle.owner" :current-user="currentUser" :pending-ids="pendingInviteIds" @remove-participant="removeParticipant"></HuddleParticipants>
                 </div>
-                <div class="col-md-8">
-                    <HuddleDetails :huddle="huddle" :current-user="currentUser" @save="saveHuddleData"></HuddleDetails>
-                    <HuddleChat :messages="huddle.messages.items" :current-user="currentUser" :owner-id="huddle.owner" @send-message="sendMessage" @delete-message="deleteMessage"></HuddleChat>
+                <div v-if="huddle.selectedDates && huddle.selectedDates.length > 0" class="card mb-4">
+                    <div class="card-header">Planned Dates</div>
+                    <ul class="list-group list-group-flush"><li v-for="date in huddle.selectedDates" :key="date" class="list-group-item">{{ formatDate(date) }}</li></ul>
                 </div>
+                <div v-if="currentUser && huddle.owner === currentUser" class="mb-3"><button class="btn btn-outline-primary w-100" @click="openInviteModal">Invite Friends</button></div>
+                <div v-if="currentUser && huddle.owner !== currentUser" class="mb-3"><button class="btn btn-outline-danger w-100" @click="leaveHuddle">Leave Huddle</button></div>
+                <HuddleParticipants :participants="allParticipants" :owner-id="huddle.owner" :current-user="currentUser" :pending-ids="pendingInviteIds" @remove-participant="removeParticipant"></HuddleParticipants>
             </div>
-        </main>
-        <ScheduleOverlayModal ref="scheduleOverlay" />
-        <InviteFriendsModal ref="inviteFriends" />
-        <ConfirmModal ref="confirm" />
-        <AppFooter></AppFooter>
-        <ToastComponent ref="toast" />
-    </div>
+            <div class="col-md-8">
+                <HuddleDetails :huddle="huddle" :current-user="currentUser" @save="saveHuddleData"></HuddleDetails>
+                <HuddleChat :messages="huddle.messages.items" :current-user="currentUser" :owner-id="huddle.owner" @send-message="sendMessage" @delete-message="deleteMessage"></HuddleChat>
+            </div>
+        </div>
+    </main>
+    <ScheduleOverlayModal ref="scheduleOverlay" />
+    <InviteFriendsModal ref="inviteFriends" />
+    <ConfirmModal ref="confirm" />
 </template>
 
 <script>
 import { getCookie, buildParticipantsDisplay, formatDate } from '../../core/utils.js';
-import { provide, ref } from 'vue';
+import { inject } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
@@ -46,25 +41,21 @@ import { CalendarMonth } from '../../models/CalendarMonth.js';
 import { DateRange } from '../../models/DateRange.js';
 import { ScheduleOverlay } from '../../models/ScheduleOverlay.js';
 import { Schedule } from '../../collections/Schedule.js';
-import AppHeader from '../../components/main/AppHeader.vue';
-import AppFooter from '../../components/main/AppFooter.vue';
 import ScheduleCalendar from '../../components/schedule/ScheduleCalendar.vue';
 import HuddleParticipants from '../../components/huddle/HuddleParticipants.vue';
 import HuddleDetails from '../../components/huddle/HuddleDetails.vue';
 import HuddleChat from '../../components/huddle/HuddleChat.vue';
-import ToastComponent from '../../components/ui/Toast.vue';
 import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 import ScheduleOverlayModal from '../../components/modals/ScheduleOverlayModal.vue';
 import InviteFriendsModal from '../../components/modals/InviteFriendsModal.vue';
 
 export default {
     name: 'HuddlePage',
-    components: { AppHeader, AppFooter, ScheduleCalendar, HuddleParticipants, HuddleDetails, HuddleChat, ToastComponent, ConfirmModal, ScheduleOverlayModal, InviteFriendsModal },
+    components: { ScheduleCalendar, HuddleParticipants, HuddleDetails, HuddleChat, ConfirmModal, ScheduleOverlayModal, InviteFriendsModal },
     setup() {
-        const toast = ref(null);
+        const toast = inject(ToastKey);
         const route = useRoute();
         const router = useRouter();
-        provide(ToastKey, toast);
         return { toast, route, router, formatDate };
     },
     data() {
@@ -181,9 +172,7 @@ export default {
                         this.huddle.removeParticipant(this.currentUser);
                         this.saveHuddleData();
                         this.toast.info('You have left the huddle.');
-                        setTimeout(() => {
-                            this.router.push('/');
-                        }, 1000);
+                        this.router.push('/');
                     }
                 });
             }

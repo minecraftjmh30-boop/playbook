@@ -1,66 +1,57 @@
 <template>
-    <div class="d-flex flex-column min-vh-100">
-        <AppHeader></AppHeader>
+    <main class="flex-grow-1">
         <AppHero></AppHero>
-        <main class="flex-grow-1">
-            <header class="mt-4">
-                <div class="container">
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <h1 class="mb-0">My Huddles</h1>
-                        <div>
-                            <button class="btn btn-success me-2" @click="showChoiceModal = true">Add Huddle</button>
-                            <button class="btn" :class="showMyHuddlesOnly ? 'btn-primary' : 'btn-secondary'" @click="toggleMyHuddles()">
-                                {{ showMyHuddlesOnly ? 'All Huddles' : 'My Huddles Only' }}
-                            </button>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6">
-                            <input type="text" class="form-control" placeholder="Search huddles by name..." :value="searchQuery" @input="updateSearch">
-                        </div>
+        <header class="mt-4">
+            <div class="container">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h1 class="mb-0">My Huddles</h1>
+                    <div>
+                        <button class="btn btn-success me-2" @click="showChoiceModal = true">Add Huddle</button>
+                        <button class="btn" :class="showMyHuddlesOnly ? 'btn-primary' : 'btn-secondary'" @click="toggleMyHuddles()">
+                            {{ showMyHuddlesOnly ? 'All Huddles' : 'My Huddles Only' }}
+                        </button>
                     </div>
                 </div>
-            </header>
-            <section id="huddles">
-                <div class="container my-4">
-                    <div class="row">
-                        <HuddleCard v-for="huddle in huddles" :key="huddle.id" :huddle="huddle" :current-user="currentUser" @edit="editHuddle" @delete="deleteHuddle" @leave="leaveHuddle"></HuddleCard>
+                <div class="row">
+                    <div class="col-md-6">
+                        <input type="text" class="form-control" placeholder="Search huddles by name..." :value="searchQuery" @input="updateSearch">
                     </div>
-                    <div v-if="huddles.length === 0" class="text-center text-muted">No huddles available. Add one!</div>
                 </div>
-            </section>
-            <ChoiceModal :show="showChoiceModal" @close="showChoiceModal = false" @open-join="showChoiceModal = false; openJoinModal()"></ChoiceModal>
-            <JoinHuddleModal :show="showJoinModal" v-model="joinCode" @close="showJoinModal = false" @join="joinHuddle"></JoinHuddleModal>
-            <ConfirmModal ref="confirm" />
-        </main>
-        <AppFooter></AppFooter>
-        <ToastComponent ref="toast" />
-    </div>
+            </div>
+        </header>
+        <section id="huddles">
+            <div class="container my-4">
+                <div class="row">
+                    <HuddleCard v-for="huddle in huddles" :key="huddle.id" :huddle="huddle" :current-user="currentUser" @edit="editHuddle" @delete="deleteHuddle" @leave="leaveHuddle"></HuddleCard>
+                </div>
+                <div v-if="huddles.length === 0" class="text-center text-muted">No huddles available. Add one!</div>
+            </div>
+        </section>
+        <ChoiceModal :show="showChoiceModal" @close="showChoiceModal = false" @open-join="showChoiceModal = false; openJoinModal()"></ChoiceModal>
+        <JoinHuddleModal :show="showJoinModal" v-model="joinCode" @close="showJoinModal = false" @join="joinHuddle"></JoinHuddleModal>
+        <ConfirmModal ref="confirm" />
+    </main>
 </template>
 
 <script>
 import { getCookie, sanitizeInput } from '../../core/utils.js';
-import { provide, ref } from 'vue';
+import { inject } from 'vue';
 import { useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import { store } from '../../core/store.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
-import AppHeader from '../../components/main/AppHeader.vue';
-import AppFooter from '../../components/main/AppFooter.vue';
 import AppHero from '../../components/main/AppHero.vue';
 import HuddleCard from '../../components/huddle/HuddleCard.vue';
 import ChoiceModal from '../../components/modals/ChoiceModal.vue';
 import JoinHuddleModal from '../../components/modals/JoinHuddleModal.vue';
 import ConfirmModal from '../../components/modals/ConfirmModal.vue';
-import ToastComponent from '../../components/ui/Toast.vue';
 
 export default {
     name: 'HomePage',
-    components: { AppHeader, AppFooter, AppHero, HuddleCard, ChoiceModal, JoinHuddleModal, ConfirmModal, ToastComponent },
+    components: { AppHero, HuddleCard, ChoiceModal, JoinHuddleModal, ConfirmModal },
     setup() {
-        const toast = ref(null);
+        const toast = inject(ToastKey);
         const router = useRouter();
-        provide(ToastKey, toast);
         return { toast, router };
     },
     data() {

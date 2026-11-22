@@ -1,5 +1,4 @@
 import { createApp } from 'vue';
-import { getTheme } from './utils.js';
 import router from './router.js';
 import '../../scss/app.scss';
 
@@ -8,7 +7,7 @@ import '../../scss/app.scss';
  * @param {object} App - The root Vue component (should contain <router-view>).
  */
 export function mount(App) {
-    document.documentElement.setAttribute('data-bs-theme', getTheme()); //I'M SORRY TYLER PLEASE DON'T HURT ME!!!
+    // Theme is now set reactively in App.vue via :data-bs-theme binding
     createApp(App).use(router).mount('#app');
 }
 
