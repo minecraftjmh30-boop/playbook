@@ -18,4 +18,8 @@ router.use('/auth', authRouter);
 const requireAuth = require('../middleware/requireAuth');
 router.use(requireAuth);
 
+// Huddle CRUD and join-by-code routes (authenticated)
+const huddlesRouter = require('./huddles');
+router.use('/huddles', huddlesRouter);
+
 module.exports = router;
