@@ -14,13 +14,12 @@
 <script>
 import ParticipantItem from './ParticipantItem.vue';
 
+/**
+ * Displays the huddle participants list with count badge.
+ * Accepts the participantList array from the Huddle model directly.
+ */
 export default {
     name: 'HuddleParticipants',
-
-    /**
-     * Displays the huddle participants list.
-     * Accepts the participantList array from the Huddle model directly.
-     */
 
     components: {
         ParticipantItem
@@ -32,10 +31,12 @@ export default {
             type: Array,
             default: () => []
         },
+        /** Huddle owner user ID. */
         ownerId: {
             type: String,
             default: null
         },
+        /** Current user ID. */
         currentUser: {
             type: String,
             default: null

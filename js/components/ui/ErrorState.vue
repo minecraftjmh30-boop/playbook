@@ -9,14 +9,12 @@
 </template>
 
 <script>
+/**
+ * Displays an error message with a retry button.
+ * Used when a resource fails to load from the API.
+ */
 export default {
     name: 'ErrorState',
-
-    /**
-     * Displays an error message with a retry button.
-     * Used in the standard view block when a resource fails to load.
-     */
-
     props: {
         /** Short error heading. */
         title: {
@@ -29,7 +27,6 @@ export default {
             default: 'Please check your connection and try again.'
         }
     },
-
     emits: ['retry']
 };
 </script>

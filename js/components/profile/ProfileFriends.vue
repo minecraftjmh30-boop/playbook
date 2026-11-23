@@ -41,17 +41,24 @@
 </template>
 
 <script>
+/**
+ * Displays the user's friends list with search, pending friend requests,
+ * and a friend code section for adding new friends.
+ */
 export default {
     name: 'ProfileFriends',
     props: {
+        /** Array of friend objects with {id, name}. */
         friends: {
             type: Array,
             default: () => []
         },
+        /** Array of pending friend request objects. */
         pendingRequests: {
             type: Array,
             default: () => []
         },
+        /** The user's friend code to share. */
         friendCode: {
             type: String,
             default: ''
@@ -65,6 +72,7 @@ export default {
         };
     },
     computed: {
+        /** Filter friends by the current search query. */
         filteredFriends() {
             if (!this.friendSearch.trim()) {
                 return this.friends;
@@ -74,6 +82,7 @@ export default {
         }
     },
     methods: {
+        /** Emit add-friend event with the entered code. */
         handleAdd() {
             if (this.newFriendCode.trim()) {
                 this.$emit('add-friend', this.newFriendCode.trim());

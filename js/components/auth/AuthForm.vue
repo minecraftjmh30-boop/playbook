@@ -22,6 +22,11 @@
 </template>
 
 <script>
+/**
+ * Reusable authentication form wrapper with title, error display,
+ * loading state, and a submit button. Uses slots for form fields
+ * and footer content.
+ */
 export default {
     name: 'AuthForm',
     props: {

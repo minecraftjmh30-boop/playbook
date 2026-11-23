@@ -17,6 +17,11 @@
 </template>
 
 <script>
+/**
+ * Toast notification container that displays auto-dismissing messages.
+ * Exposes show(), success(), error(), warning(), and info() methods
+ * via the component ref for use with the ToastKey injection.
+ */
 export default {
     name: 'ToastComponent',
     data() {
@@ -25,6 +30,12 @@ export default {
         };
     },
     methods: {
+        /**
+         * Show a toast message.
+         * @param {string} message - Toast text.
+         * @param {string} type - Bootstrap color type ('success', 'danger', 'warning', 'info').
+         * @param {number} duration - Auto-dismiss delay in ms (0 to disable).
+         */
         show(message, type = 'info', duration = 3000) {
             const id = Date.now();
             this.toasts.push({ id, message, type });
@@ -35,21 +46,29 @@ export default {
                 }, duration);
             }
         },
+        /**
+         * Hide a specific toast by ID.
+         * @param {number} id - Toast ID.
+         */
         hide(id) {
             const index = this.toasts.findIndex(toast => toast.id === id);
             if (index !== -1) {
                 this.toasts.splice(index, 1);
             }
         },
+        /** Show a success toast. */
         success(message, duration = 3000) {
             this.show(message, 'success', duration);
         },
+        /** Show an error toast. */
         error(message, duration = 3000) {
             this.show(message, 'danger', duration);
         },
+        /** Show a warning toast. */
         warning(message, duration = 3000) {
             this.show(message, 'warning', duration);
         },
+        /** Show an info toast. */
         info(message, duration = 3000) {
             this.show(message, 'info', duration);
         }

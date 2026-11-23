@@ -71,6 +71,10 @@ import SkeletonBlock from '../../components/skeleton/SkeletonBlock.vue';
 
 const huddleApi = new HuddleApi();
 
+/**
+ * Create/Edit huddle page. Loads an existing huddle for editing when
+ * ?id= is present, otherwise creates a new one.
+ */
 export default {
     name: 'CreateHuddlePage',
     components: { SkeletonBlock },

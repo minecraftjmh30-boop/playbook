@@ -19,9 +19,13 @@
 </template>
 
 <script>
+/**
+ * Modal that asks the user to choose between creating or joining a huddle.
+ */
 export default {
     name: 'ChoiceModal',
     props: {
+        /** Whether the modal is visible. */
         show: {
             type: Boolean,
             default: false

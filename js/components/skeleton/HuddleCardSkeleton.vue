@@ -26,13 +26,12 @@
 <script>
 import SkeletonBlock from './SkeletonBlock.vue';
 
+/**
+ * Skeleton placeholder that matches the HuddleCard layout.
+ * Prevents layout jump while data is loading from the API.
+ */
 export default {
     name: 'HuddleCardSkeleton',
-    components: { SkeletonBlock },
-
-    /**
-     * Skeleton placeholder that matches the HuddleCard layout.
-     * Prevents layout jump while data is loading from the API.
-     */
+    components: { SkeletonBlock }
 };
 </script>

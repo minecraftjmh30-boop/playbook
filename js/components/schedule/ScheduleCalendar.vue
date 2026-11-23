@@ -31,30 +31,40 @@
 </template>
 
 <script>
+/**
+ * Renders a 7-column calendar grid with month navigation.
+ * Supports interactive mode (clickable days) and static overlay mode
+ * for huddle schedule comparison.
+ */
 export default {
     name: 'ScheduleCalendar',
     props: {
+        /** Month info object with year, monthName, etc. */
         monthInfo: {
             type: Object,
             required: true
         },
+        /** Array of day objects to render. */
         displayedDays: {
             type: Array,
             required: true
         },
+        /** Whether this is the current calendar month. */
         isCurrentMonth: {
             type: Boolean,
             default: false
         },
+        /** Whether days are clickable (interactive schedule editing). */
         interactive: {
             type: Boolean,
             default: false
         },
-        // Huddle schedule overlay support
+        /** Optional function to get overlay status for a date key. */
         overlayStatus: {
             type: Function,
             default: null
         },
+        /** Array of selected date keys to highlight. */
         selectedDates: {
             type: Array,
             default: () => []
@@ -62,6 +72,11 @@ export default {
     },
     emits: ['change-month', 'day-click'],
     methods: {
+        /**
+         * Compute CSS classes for a calendar day cell.
+         * @param {object} day - Day object with mode, isToday, etc.
+         * @returns {object} Class map.
+         */
         getDayClasses(day) {
             const classes = {};
             if (day.isPast) classes.disabled = true;

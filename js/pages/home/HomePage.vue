@@ -82,6 +82,10 @@ import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 const huddleApi = new HuddleApi();
 const invitationApi = new InvitationApi();
 
+/**
+ * Home page showing huddle cards and pending invitations.
+ * Supports search, filtering by membership, and joining via code.
+ */
 export default {
     name: 'HomePage',
     components: { AppHero, HuddleCard, HuddleCardSkeleton, InvitationList, ListSkeleton, SearchInput, ErrorState, EmptyState, JoinHuddleModal, ConfirmModal },

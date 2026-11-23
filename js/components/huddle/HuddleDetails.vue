@@ -42,20 +42,21 @@ import { inject } from 'vue';
 import { formatDate, sanitizeInput } from '../../core/utils.js';
 import { ToastKey } from '../../core/keys.js';
 
+/**
+ * Displays huddle details and provides an inline quick-edit form.
+ * Does not mutate the huddle prop; emits `save` with the new values
+ * so the parent page can call the API.
+ */
 export default {
     name: 'HuddleDetails',
 
-    /**
-     * Displays huddle details and provides an inline quick-edit form.
-     * Does not mutate the huddle prop; emits `save` with the new values
-     * so the parent page can call the API.
-     */
-
     props: {
+        /** Huddle model instance to display. */
         huddle: {
             type: Object,
             required: true
         },
+        /** Current user ID for owner check. */
         currentUser: {
             type: String,
             default: null

@@ -29,21 +29,30 @@
 import { inject } from 'vue';
 import { ToastKey } from '../../core/keys.js';
 
+/**
+ * Generic form modal driven by a fields array configuration.
+ * Supports text, password, email, textarea, and select inputs.
+ * Validates required fields before emitting the submit event.
+ */
 export default {
     name: 'UnifiedModal',
     props: {
+        /** Whether the modal is visible. */
         show: {
             type: Boolean,
             default: false
         },
+        /** Modal title text. */
         title: {
             type: String,
             default: 'Modal'
         },
+        /** Array of field configs: {id, label, type, placeholder, required, default, options, rows}. */
         fields: {
             type: Array,
             default: () => []
         },
+        /** Submit button label. */
         submitText: {
             type: String,
             default: 'Submit'
@@ -68,10 +77,12 @@ export default {
         }
     },
     methods: {
+        /** Close the modal and emit close event. */
         handleClose() {
             this.$emit('update:show', false);
             this.$emit('close');
         },
+        /** Validate required fields and emit submit with collected values. */
         handleSubmit() {
             // Validate required fields
             for (const field of this.fields) {

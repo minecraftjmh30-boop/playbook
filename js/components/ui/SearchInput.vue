@@ -14,12 +14,12 @@
 <script>
 import { onBeforeUnmount } from 'vue';
 
+/**
+ * A search input with debounced emission.
+ * Uses v-model and emits input after the specified debounce delay.
+ */
 export default {
     name: 'SearchInput',
-    /**
-     * A search input with debounced emission.
-     * Uses v-model and emits input after the specified debounce delay.
-     */
 
     props: {
         /** Current bound value. */

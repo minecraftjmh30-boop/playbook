@@ -15,13 +15,12 @@
 <script>
 import SkeletonBlock from './SkeletonBlock.vue';
 
+/**
+ * A shimmer-loading placeholder for a list card (e.g. participants).
+ * The `rows` prop controls how many skeleton rows to display.
+ */
 export default {
     name: 'ListSkeleton',
-
-    /**
-     * A shimmer-loading placeholder for a list card (e.g. participants).
-     * The `rows` prop controls how many skeleton rows to display.
-     */
 
     components: {
         SkeletonBlock

@@ -8,6 +8,9 @@
 </template>
 
 <script>
+/**
+ * Hero banner that displays the current date, week number, and season.
+ */
 export default {
     name: 'AppHero',
     data() {

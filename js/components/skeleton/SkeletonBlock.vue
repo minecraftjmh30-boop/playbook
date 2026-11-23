@@ -8,13 +8,12 @@
 </template>
 
 <script>
+/**
+ * A shimmer-loading placeholder block.
+ * Size is controlled by CSS length strings; shape determines the border radius style.
+ */
 export default {
     name: 'SkeletonBlock',
-
-    /**
-     * A shimmer-loading placeholder block.
-     * Size is controlled by CSS length strings; shape determines the border radius style.
-     */
 
     props: {
         /** CSS width value, e.g. "100%", "120px". */

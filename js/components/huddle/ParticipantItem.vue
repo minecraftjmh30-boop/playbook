@@ -10,21 +10,29 @@
 </template>
 
 <script>
+/**
+ * Displays a single participant row with name, owner/pending badges,
+ * and a Remove button for the huddle owner.
+ */
 export default {
     name: 'ParticipantItem',
     props: {
+        /** Participant object with {id, name}. */
         participant: {
             type: Object,
             required: true
         },
+        /** Huddle owner user ID. */
         ownerId: {
             type: String,
             default: null
         },
+        /** Current user ID for display name logic. */
         currentUser: {
             type: String,
             default: null
         },
+        /** Whether this participant has a pending invitation. */
         isPending: {
             type: Boolean,
             default: false
@@ -32,6 +40,7 @@ export default {
     },
     emits: ['remove-participant'],
     computed: {
+        /** Returns 'Me' if the participant is the current user, otherwise the name. */
         displayName() {
             if (this.currentUser && this.participant.id === this.currentUser) {
                 return 'Me';

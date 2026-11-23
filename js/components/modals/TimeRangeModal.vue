@@ -35,13 +35,19 @@
 </template>
 
 <script>
+/**
+ * Modal for setting a time range with mode (free/busy), start time, and end time.
+ * Uses v-model via modalData prop and emits close/save events.
+ */
 export default {
     name: 'TimeRangeModal',
     props: {
+        /** Whether the modal is visible. */
         show: {
             type: Boolean,
             default: false
         },
+        /** Modal data object with mode, startTime, and endTime. */
         modalData: {
             type: Object,
             required: true

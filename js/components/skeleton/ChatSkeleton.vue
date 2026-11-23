@@ -29,13 +29,12 @@
 <script>
 import SkeletonBlock from './SkeletonBlock.vue';
 
+/**
+ * A shimmer-loading placeholder for the chat card.
+ * Shows alternating bubble widths to mimic a real conversation.
+ */
 export default {
     name: 'ChatSkeleton',
-
-    /**
-     * A shimmer-loading placeholder for the chat card.
-     * Shows alternating bubble widths to mimic a real conversation.
-     */
 
     components: {
         SkeletonBlock

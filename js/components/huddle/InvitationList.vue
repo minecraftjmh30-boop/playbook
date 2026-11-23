@@ -30,13 +30,12 @@
 </template>
 
 <script>
+/**
+ * Displays a list of pending huddle invitations with accept and decline buttons.
+ * The `busyId` prop disables buttons while an action is in progress.
+ */
 export default {
     name: 'InvitationList',
-
-    /**
-     * Displays a list of pending huddle invitations with accept and decline buttons.
-     * The `busyId` prop disables buttons while an action is in progress.
-     */
 
     props: {
         /** Array of Invitation instances. */

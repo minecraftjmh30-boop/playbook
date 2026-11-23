@@ -46,14 +46,12 @@ import SkeletonBlock from '../../components/skeleton/SkeletonBlock.vue';
 
 const scheduleApi = new ScheduleApi();
 
+/**
+ * Personal schedule page with interactive calendar for setting free/busy/off days.
+ * Supports quick mode buttons and time range modal for split-day scheduling.
+ */
 export default {
     name: 'SchedulePage',
-
-    /**
-     * The schedule page loads the user's schedule from the API into a working copy.
-     * Edits modify the working copy only; Save writes to the API and the store.
-     * Leaving without saving discards changes. The `dirty` flag tracks unsaved changes.
-     */
 
     components: { ScheduleTools, ScheduleCalendar, TimeRangeModal, SkeletonBlock },
     setup() {

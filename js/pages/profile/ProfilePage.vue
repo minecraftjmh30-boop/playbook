@@ -54,6 +54,10 @@ import ProfileFriends from '../../components/profile/ProfileFriends.vue';
 import ProfileSettings from '../../components/profile/ProfileSettings.vue';
 import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 
+/**
+ * Profile page with sections for profile info, huddles, friends, and settings.
+ * Supports hash-based navigation to specific sections.
+ */
 export default {
     name: 'ProfilePage',
     components: { ProfileInfo, ProfileFriends, ProfileSettings, ConfirmModal },
@@ -97,6 +101,7 @@ export default {
         }
     },
     methods: {
+        /** Load user data from auth state. */
         loadUserData() {
             if (auth.user) {
                 this.userInfo = {
@@ -108,12 +113,14 @@ export default {
                 this.friends = auth.user.searchFriends('');
             }
         },
+        /** Load huddles where the user is a member. */
         loadHuddleData() {
             if (this.currentUser) {
                 // Huddles where user is a participant
                 this.myHuddles = store.huddles.forMember(this.currentUser);
             }
         },
+        /** Remove a friend with confirmation. */
         removeFriend(id) {
             this.$refs.confirm.open({
                 title: 'Remove Friend',
@@ -124,6 +131,7 @@ export default {
                 }
             });
         },
+        /** Handle pending friend request: add or ignore. */
         handlePendingRequest(id, action) {
             if (action === 'add') {
                 const friend = this.pendingRequests.find(pendingRequest => pendingRequest.id === id);
@@ -137,12 +145,14 @@ export default {
                 this.toast.info('Friend request declined.');
             }
         },
+        /** Add a friend by code. */
         addFriend(code) {
             if (code && code.trim()) {
                 const sanitizedCode = sanitizeInput(code.trim());
                 this.toast.success(`Friend request sent to: ${sanitizedCode}`);
             }
         },
+        /** Smooth-scroll to a profile section and update the URL hash. */
         scrollToSection(sectionId) {
             const ref = this.$refs[sectionId];
             if (ref) {
@@ -150,6 +160,7 @@ export default {
                 this.router.replace({ hash: '#' + sectionId });
             }
         },
+        /** Handle logout and redirect to login. */
         async handleLogout() {
             await logout();
             this.router.push('/login');

@@ -9,6 +9,9 @@
 </template>
 
 <script>
+/**
+ * 404 page displayed when a route is not found.
+ */
 export default {
     name: 'NotFoundPage'
 };

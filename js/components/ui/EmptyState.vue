@@ -8,14 +8,12 @@
 </template>
 
 <script>
+/**
+ * Displays a friendly empty-state message with an icon, title, message,
+ * and optional action button via default slot.
+ */
 export default {
     name: 'EmptyState',
-
-    /**
-     * Displays a friendly empty-state message with an optional action button.
-     * Used in the standard view block when a resource has no items.
-     */
-
     props: {
         /** Bootstrap Icons class, e.g. "bi bi-collection". */
         icon: {

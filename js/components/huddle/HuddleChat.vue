@@ -34,13 +34,12 @@
 </template>
 
 <script>
+/**
+ * Displays the huddle chat messages and input.
+ * Uses message IDs for keys and emits ID-based events for delete.
+ */
 export default {
     name: 'HuddleChat',
-
-    /**
-     * Displays the huddle chat messages and input.
-     * Uses message IDs for keys and emits ID-based events for delete.
-     */
 
     props: {
         /** Array of message instances (ChatMessage or SystemMessage). */

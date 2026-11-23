@@ -7,9 +7,14 @@
 </template>
 
 <script>
+/**
+ * Quick-action buttons for setting schedule mode: Free, Busy, or Remove.
+ * Emits set-mode event with the selected mode.
+ */
 export default {
     name: 'ScheduleTools',
     props: {
+        /** Currently active mode: 'free', 'busy', or 'remove'. */
         mode: {
             type: String,
             default: null

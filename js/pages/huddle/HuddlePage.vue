@@ -143,13 +143,12 @@ import ListSkeleton from '../../components/skeleton/ListSkeleton.vue';
 import SkeletonBlock from '../../components/skeleton/SkeletonBlock.vue';
 import ErrorState from '../../components/ui/ErrorState.vue';
 
+/**
+ * The main huddle page — loads details, participants, and chat from the API.
+ * Polls for new messages every 5 seconds. Supports join-by-code flow.
+ */
 export default {
     name: 'HuddlePage',
-
-    /**
-     * The main huddle page — loads details, participants, and chat from the API.
-     * Polls for new messages every 5 seconds. Supports join-by-code flow.
-     */
 
     components: {
         ScheduleCalendar, HuddleParticipants, HuddleDetails, HuddleChat,

@@ -75,6 +75,10 @@ import { signup } from '../../core/auth.js';
 import AuthForm from '../../components/auth/AuthForm.vue';
 import PasswordField from '../../components/auth/PasswordField.vue';
 
+/**
+ * Signup page with username, email, password, and confirm password fields.
+ * Validates all fields before creating the account.
+ */
 export default {
     name: 'SignupPage',
     components: { AuthForm, PasswordField },
@@ -101,6 +105,7 @@ export default {
         };
     },
     methods: {
+        /** Validate all signup fields. Returns true if valid. */
         validateForm() {
             let isValid = true;
             this.formErrors = { username: '', email: '', password: '', confirmPassword: '' };
@@ -149,6 +154,7 @@ export default {
 
             return isValid;
         },
+        /** Handle form submission: validate, signup, and redirect. */
         async handleSubmit() {
             this.submitted = true;
             this.serverError = '';

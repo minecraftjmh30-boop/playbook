@@ -5,6 +5,9 @@
 </template>
 
 <script>
+/**
+ * Simple footer component that displays the author name and current year.
+ */
 export default {
     name: 'AppFooter',
     data() {

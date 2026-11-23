@@ -10,9 +10,13 @@
 </template>
 
 <script>
+/**
+ * Displays the user's profile information: name, email, and date joined.
+ */
 export default {
     name: 'ProfileInfo',
     props: {
+        /** User info object with name, email, and dateJoined. */
         userInfo: {
             type: Object,
             default: () => ({ name: '', email: '', dateJoined: '' })

@@ -44,6 +44,10 @@ import { login } from '../../core/auth.js';
 import AuthForm from '../../components/auth/AuthForm.vue';
 import PasswordField from '../../components/auth/PasswordField.vue';
 
+/**
+ * Login page with email and password fields.
+ * On success, redirects to the original path or home.
+ */
 export default {
     name: 'LoginPage',
     components: { AuthForm, PasswordField },
@@ -67,6 +71,7 @@ export default {
         };
     },
     methods: {
+        /** Validate email and password fields. Returns true if valid. */
         validateForm() {
             let isValid = true;
             this.formErrors = { email: '', password: '' };
@@ -88,6 +93,7 @@ export default {
 
             return isValid;
         },
+        /** Handle form submission: validate, login, and redirect. */
         async handleSubmit() {
             this.submitted = true;
             this.serverError = '';

@@ -38,6 +38,10 @@
 <script>
 import { useRouter } from 'vue-router';
 
+/**
+ * Main navigation header with brand logo, nav links for Home/Schedule/Huddle/Profile,
+ * and dropdown menus for huddle actions and profile settings.
+ */
 export default {
     name: 'AppHeader',
     props: {
@@ -64,6 +68,7 @@ export default {
         return { router };
     },
     methods: {
+        /** Navigate to the profile page and scroll to the given section. */
         navigateToProfile(tab) {
             this.router.push({ path: '/profile', hash: '#' + tab });
         }

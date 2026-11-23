@@ -28,13 +28,20 @@
 </template>
 
 <script>
+/**
+ * Displays a single huddle card with name, description, location,
+ * participant count, and owner. Shows action buttons based on the
+ * current user's role (owner gets Edit/Delete, member gets Leave).
+ */
 export default {
     name: 'HuddleCard',
     props: {
+        /** The Huddle model instance to display. */
         huddle: {
             type: Object,
             required: true
         },
+        /** Current user ID for permission checks. */
         currentUser: {
             type: String,
             default: null

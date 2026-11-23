@@ -22,13 +22,19 @@
 </template>
 
 <script>
+/**
+ * Simple modal for entering a huddle join code.
+ * Uses v-model for the code input and emits close/join events.
+ */
 export default {
     name: 'JoinHuddleModal',
     props: {
+        /** Whether the modal is visible. */
         show: {
             type: Boolean,
             default: false
         },
+        /** Current join code value (for v-model). */
         modelValue: {
             type: String,
             default: ''
