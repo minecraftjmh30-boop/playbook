@@ -1,10 +1,10 @@
 <template>
     <div>
         <div class="row justify-content-center align-items-center mb-3">
-            <button type="button" class="btn btn-sm btn-outline-secondary col-auto px-2 rounded-pill" aria-label="Previous month" @click="$emit('change-month', -1)"> &#8592; </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary col-auto px-2 rounded-pill calendarNavigation" aria-label="Previous month" @click="$emit('change-month', -1)"> &#8592; </button>
             <h6 v-if="!interactive" class="col-auto text-center mx-2 my-0" aria-live="polite" aria-atomic="true">{{ monthInfo.monthName }} {{ monthInfo.year }}</h6>
             <h3 v-else class="col-auto text-center mx-3 my-0" aria-live="polite" aria-atomic="true">{{ monthInfo.monthName }} {{ monthInfo.year }}</h3>
-            <button type="button" class="btn btn-sm btn-outline-secondary col-auto px-2 rounded-pill" aria-label="Next month" @click="$emit('change-month', 1)"> &#8594; </button>
+            <button type="button" class="btn btn-sm btn-outline-secondary col-auto px-2 rounded-pill calendarNavigation" aria-label="Next month" @click="$emit('change-month', 1)"> &#8594; </button>
         </div>
         <div class="weekdayTable mb-2" :id="interactive ? 'weekdays' : undefined">
             <div class="weekday">Sun</div><div class="weekday">Mon</div><div class="weekday">Tue</div><div class="weekday">Wed</div><div class="weekday">Thu</div><div class="weekday">Fri</div><div class="weekday">Sat</div>
@@ -172,6 +172,14 @@ export default {
     @media (min-width: 768px) { font-size: 1rem; }
 }
 
+.calendarNavigation {
+    min-width: 2.75rem;
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
 .date {
     background-color: var(--bs-tertiary-bg, #f8f9fa);
     border: 1px solid var(--bs-border-color, #dee2e6);
@@ -195,6 +203,10 @@ export default {
     @media (min-width: 768px) { min-height: 4.5rem; padding: 1rem; }
     &:hover { background-color: var(--bs-secondary-bg, #e9ecef); border-color: var(--bs-border-color-translucent, #ced4da); }
     &:focus-visible { outline: 3px solid var(--bs-primary, #0d6efd); outline-offset: 2px; position: relative; z-index: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .date { transition: none; }
 }
 
 .dateTitle { text-align: center; font-weight: 600; margin-bottom: 0; font-size: 0.875rem; @media (min-width: 768px) { font-size: 1rem; } }

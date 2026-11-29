@@ -1,20 +1,20 @@
 <template>
     <BaseModal :show="show" title="Set Time Range" @close="$emit('close')">
         <div class="mb-3">
-            <label class="form-label">Type</label>
-            <select class="form-select" v-model="modalData.mode">
+            <label class="form-label" :for="`${inputIdPrefix}-mode`">Type</label>
+            <select :id="`${inputIdPrefix}-mode`" class="form-select" v-model="modalData.mode">
                 <option value="free">Free</option>
                 <option value="busy">Busy</option>
             </select>
         </div>
         <div class="row">
             <div class="col">
-                <label class="form-label">Start Time</label>
-                <input type="time" class="form-control" v-model="modalData.startTime">
+                <label class="form-label" :for="`${inputIdPrefix}-start-time`">Start Time</label>
+                <input :id="`${inputIdPrefix}-start-time`" type="time" class="form-control" v-model="modalData.startTime">
             </div>
             <div class="col">
-                <label class="form-label">End Time</label>
-                <input type="time" class="form-control" v-model="modalData.endTime">
+                <label class="form-label" :for="`${inputIdPrefix}-end-time`">End Time</label>
+                <input :id="`${inputIdPrefix}-end-time`" type="time" class="form-control" v-model="modalData.endTime">
             </div>
         </div>
         <template #footer>
@@ -26,6 +26,9 @@
 
 <script>
 import BaseModal from './BaseModal.vue';
+
+let nextTimeRangeModalId = 0;
+
 /**
  * Modal for setting a time range with mode (free/busy), start time, and end time.
  * Uses v-model via modalData prop and emits close/save events.
@@ -33,6 +36,11 @@ import BaseModal from './BaseModal.vue';
 export default {
     name: 'TimeRangeModal',
     components: { BaseModal },
+    data() {
+        return {
+            inputIdPrefix: `time-range-${nextTimeRangeModalId++}`
+        };
+    },
     props: {
         /** Whether the modal is visible. */
         show: {
