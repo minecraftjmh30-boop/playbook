@@ -14,7 +14,9 @@
                     class="form-control"
                     :class="{ 'is-invalid': submitted && formErrors.username, 'is-valid': submitted && !formErrors.username && username }"
                     id="username"
+                    name="username"
                     v-model="username"
+                    autocomplete="nickname"
                     required
                     minlength="3"
                     maxlength="24"
@@ -30,7 +32,9 @@
                     class="form-control"
                     :class="{ 'is-invalid': submitted && formErrors.email, 'is-valid': submitted && !formErrors.email && email }"
                     id="email"
+                    name="email"
                     v-model="email"
+                    autocomplete="username"
                     required
                     placeholder="Enter your email"
                 >
@@ -53,7 +57,9 @@
                     class="form-control"
                     :class="{ 'is-invalid': submitted && formErrors.confirmPassword, 'is-valid': submitted && !formErrors.confirmPassword && confirmPassword }"
                     id="confirmPassword"
+                    name="confirmPassword"
                     v-model="confirmPassword"
+                    autocomplete="new-password"
                     required
                     placeholder="Re-enter your password"
                 >
