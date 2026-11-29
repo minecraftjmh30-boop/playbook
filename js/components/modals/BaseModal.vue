@@ -1,10 +1,18 @@
 <template>
-    <div v-if="show" class="modal fade show d-block modal-overlay" tabindex="-1" @click.self="close">
+    <dialog
+        ref="dialog"
+        class="modal fade show"
+        :aria-labelledby="title ? titleId : null"
+        :aria-label="title ? null : 'Dialog'"
+        aria-modal="true"
+        @click="handleDialogClick"
+        @close="handleDialogClose"
+    >
         <div class="modal-dialog" :class="dialogClass">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">{{ title }}</h5>
-                    <button type="button" class="btn-close" @click="close"></button>
+                    <h5 :id="titleId" class="modal-title">{{ title }}</h5>
+                    <button type="button" class="btn-close" aria-label="Close dialog" @click="close"></button>
                 </div>
                 <div class="modal-body">
                     <slot></slot>
@@ -14,13 +22,14 @@
                 </div>
             </div>
         </div>
-    </div>
+    </dialog>
 </template>
 
 <script>
+let nextModalTitleId = 0;
+
 /**
- * Reusable modal backdrop with header, close button, and slotted body/footer.
- * Replaces the repeated `modal-overlay` markup found in 7+ files.
+ * Reusable native dialog with a header, close button, and slotted body/footer.
  */
 export default {
     name: 'BaseModal',
@@ -42,8 +51,61 @@ export default {
         }
     },
     emits: ['close'],
+    data() {
+        return {
+            titleId: `base-modal-title-${++nextModalTitleId}`
+        };
+    },
+    watch: {
+        show: {
+            immediate: true,
+            handler() {
+                this.$nextTick(() => this.syncDialog(this.show));
+            }
+        }
+    },
+    beforeUnmount() {
+        const dialog = this.$refs.dialog;
+        if (dialog && dialog.open) {
+            dialog.close();
+        }
+    },
     methods: {
-        /** Close the modal by emitting the close event. */
+        /**
+         * Synchronize native dialog state with the show prop.
+         * @param {boolean} show - Whether the dialog should be open.
+         * @returns {void}
+         */
+        syncDialog(show) {
+            const dialog = this.$refs.dialog;
+            if (!dialog) return;
+
+            if (show && !dialog.open) {
+                dialog.showModal();
+            } else if (!show && dialog.open) {
+                dialog.close();
+            }
+        },
+        /**
+         * Close the modal when its backdrop is clicked.
+         * @param {MouseEvent} event - The click event.
+         * @returns {void}
+         */
+        handleDialogClick(event) {
+            if (event.target === this.$refs.dialog) {
+                this.close();
+            }
+        },
+        /** Handle a native dialog dismissal, such as pressing Escape. */
+        handleDialogClose() {
+            if (this.show) {
+                this.close();
+            }
+        },
+        /**
+         * Request that the parent close the modal.
+         * @returns {void}
+         */
         close() {
             this.$emit('close');
         }
