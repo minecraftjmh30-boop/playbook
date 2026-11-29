@@ -25,9 +25,9 @@
                 <p v-else class="text-muted">No time frame set</p>
             </div>
             <div v-else>
-                <div class="mb-3"><label class="form-label">Name</label><input type="text" class="form-control" v-model="editName"></div>
-                <div class="mb-3"><label class="form-label">Description</label><textarea class="form-control" rows="3" v-model="editDescription"></textarea></div>
-                <div class="mb-3"><label class="form-label">Location</label><input type="text" class="form-control" v-model="editLocation"></div>
+                <div class="mb-3"><label class="form-label" :for="`${inputIdPrefix}-name`">Name</label><input :id="`${inputIdPrefix}-name`" type="text" class="form-control" v-model="editName"></div>
+                <div class="mb-3"><label class="form-label" :for="`${inputIdPrefix}-description`">Description</label><textarea :id="`${inputIdPrefix}-description`" class="form-control" rows="3" v-model="editDescription"></textarea></div>
+                <div class="mb-3"><label class="form-label" :for="`${inputIdPrefix}-location`">Location</label><input :id="`${inputIdPrefix}-location`" type="text" class="form-control" v-model="editLocation"></div>
                 <div class="d-flex gap-2">
                     <button class="btn btn-primary btn-sm" @click="saveEdit">Save</button>
                     <button class="btn btn-secondary btn-sm" @click="cancelEdit">Cancel</button>
@@ -41,6 +41,8 @@
 import { inject } from 'vue';
 import { formatDate, sanitizeInput } from '../../core/utils.js';
 import { ToastKey } from '../../core/keys.js';
+
+let nextHuddleDetailsId = 0;
 
 /**
  * Displays huddle details and provides an inline quick-edit form.
@@ -79,6 +81,7 @@ export default {
 
     data() {
         return {
+            inputIdPrefix: `huddle-details-${nextHuddleDetailsId++}`,
             editing: false,
             editName: '',
             editDescription: '',

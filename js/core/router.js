@@ -11,19 +11,23 @@ import { restoreSession, auth, isAdmin, watchAuthState } from './auth.js';
 import { BaseApi } from '../api/BaseApi.js';
 
 const routes = [
-    { path: '/', name: 'Home', component: HomePage, meta: { requiresAuth: true } },
-    { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true } },
-    { path: '/signup', name: 'Signup', component: SignupPage, meta: { guestOnly: true } },
-    { path: '/schedule', name: 'Schedule', component: SchedulePage, meta: { requiresAuth: true } },
-    { path: '/profile', name: 'Profile', component: ProfilePage, meta: { requiresAuth: true } },
-    { path: '/create-huddle', name: 'CreateHuddle', component: CreateHuddlePage, meta: { requiresAuth: true } },
-    { path: '/huddle', name: 'Huddle', component: HuddlePage, meta: { requiresAuth: true } },
-    { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundPage }
+    { path: '/', name: 'Home', component: HomePage, meta: { requiresAuth: true, title: 'Home | PlayBook' } },
+    { path: '/login', name: 'Login', component: LoginPage, meta: { guestOnly: true, title: 'Log in | PlayBook' } },
+    { path: '/signup', name: 'Signup', component: SignupPage, meta: { guestOnly: true, title: 'Sign up | PlayBook' } },
+    { path: '/schedule', name: 'Schedule', component: SchedulePage, meta: { requiresAuth: true, title: 'My Schedule | PlayBook' } },
+    { path: '/profile', name: 'Profile', component: ProfilePage, meta: { requiresAuth: true, title: 'Profile | PlayBook' } },
+    { path: '/create-huddle', name: 'CreateHuddle', component: CreateHuddlePage, meta: { requiresAuth: true, title: 'Create Huddle | PlayBook' } },
+    { path: '/huddle', name: 'Huddle', component: HuddlePage, meta: { requiresAuth: true, title: 'Huddle | PlayBook' } },
+    { path: '/:pathMatch(.*)*', name: 'NotFound', component: NotFoundPage, meta: { title: 'Page not found | PlayBook' } }
 ];
 
 const router = createRouter({
     history: createWebHistory(),
     routes
+});
+
+router.afterEach((to, from, failure) => {
+    if (!failure) document.title = to.meta.title || 'Page not found | PlayBook';
 });
 
 // Assign the unauthorized handler so API calls can redirect on 401

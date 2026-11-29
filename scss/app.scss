@@ -24,3 +24,11 @@
 .modal-overlay {
     background-color: rgba(0, 0, 0, 0.5);
 }
+
+dialog.modal:not([open]) {
+    display: none;
+}
+
+dialog.modal::backdrop {
+    background-color: rgba(0, 0, 0, 0.5);
+}

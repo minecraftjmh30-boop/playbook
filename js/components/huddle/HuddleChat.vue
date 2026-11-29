@@ -23,7 +23,8 @@
         </div>
         <div class="card-footer">
             <div class="input-group">
-                <input type="text" class="form-control" :placeholder="canPost ? 'Type a message...' : 'You cannot post messages'" v-model="newMessage" @keyup.enter="handleSend" :disabled="!canPost || sending">
+                <label class="visually-hidden" :for="messageInputId">Message</label>
+                <input :id="messageInputId" type="text" class="form-control" :placeholder="canPost ? 'Type a message...' : 'You cannot post messages'" v-model="newMessage" @keyup.enter="handleSend" :disabled="!canPost || sending">
                 <button class="btn btn-primary" type="button" @click="handleSend" :disabled="!canPost || sending || !newMessage.trim()">
                     <span v-if="sending" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
                     {{ sending ? 'Sending...' : 'Send' }}
@@ -34,6 +35,8 @@
 </template>
 
 <script>
+let nextHuddleChatId = 0;
+
 /**
  * Displays the huddle chat messages and input.
  * Uses message IDs for keys and emits ID-based events for delete.
@@ -78,6 +81,7 @@ export default {
 
     data() {
         return {
+            messageInputId: `huddle-chat-message-${nextHuddleChatId++}`,
             newMessage: ''
         };
     },

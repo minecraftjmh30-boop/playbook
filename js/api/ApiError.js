@@ -7,7 +7,7 @@
 
 export class ApiError extends Error {
     /**
-     * @param {string} message - Human-readable error message.
+     * @param {string} message - error message.
      * @param {number} [status] - HTTP status code.
      * @param {object} [fields] - Field-level validation errors from the server.
      */

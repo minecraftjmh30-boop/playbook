@@ -12,10 +12,10 @@
                 <li class="nav-item"><router-link class="nav-link" to="/">Home</router-link></li>
                 <li class="nav-item"><router-link class="nav-link" to="/schedule">Schedule</router-link></li>
                 <li class="nav-item dropdown">
-                  <a class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Huddle</a>
+                  <a ref="huddleDropdownToggle" class="nav-link dropdown-toggle" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">Huddle</a>
                   <ul class="dropdown-menu">
                     <li><router-link class="dropdown-item" to="/create-huddle">Create Huddle</router-link></li>
-                    <li><a class="dropdown-item" href="#" @click.prevent="$emit('open-join')" role="button">Join Huddle</a></li>
+                    <li><button type="button" class="dropdown-item" @click="openJoin">Join Huddle</button></li>
                   </ul>
                 </li>
                 <li class="nav-item dropdown">
@@ -68,6 +68,11 @@ export default {
         return { router };
     },
     methods: {
+        /** Open the join dialog and keep a visible focus-return target. */
+        openJoin() {
+            this.$refs.huddleDropdownToggle.focus();
+            this.$emit('open-join');
+        },
         /** Navigate to the profile page and scroll to the given section. */
         navigateToProfile(tab) {
             this.router.push({ path: '/profile', hash: '#' + tab });

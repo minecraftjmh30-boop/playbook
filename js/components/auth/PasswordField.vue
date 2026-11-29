@@ -7,6 +7,7 @@
                 :type="showPassword ? 'text' : 'password'"
                 class="form-control"
                 :class="{ 'is-invalid': error, 'is-valid': !error && modelValue }"
+                name="password"
                 :value="modelValue"
                 :autocomplete="autocomplete"
                 @input="$emit('update:modelValue', $event.target.value)"

@@ -218,6 +218,14 @@ export default {
 
     watch: {
         /**
+         * Update the browser title when the huddle name becomes available or changes.
+         * @param {string} name - Current huddle name.
+         */
+        'huddle.name'(name) {
+            if (name) document.title = `${name} | PlayBook`;
+        },
+
+        /**
          * Reload when route query changes (e.g. id or code changes).
          * Vue Router reuses the component, so we must watch manually.
          */

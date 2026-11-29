@@ -1,6 +1,7 @@
 <template>
     <BaseModal :show="show" :title="title" @close="close">
-        <input type="text" class="form-control form-control-sm mb-3" placeholder="Search friends..." :value="searchQuery" @input="onSearch">
+        <label class="visually-hidden" :for="searchInputId">Search friends</label>
+        <input :id="searchInputId" type="text" class="form-control form-control-sm mb-3" placeholder="Search friends..." :value="searchQuery" @input="onSearch">
         <div v-if="friends.length === 0" class="text-muted text-center">
             No friends found. Add friends from your profile first.
         </div>
@@ -20,6 +21,8 @@
 
 <script>
 import BaseModal from './BaseModal.vue';
+
+let nextInviteFriendsModalId = 0;
 
 /**
  * Modal for inviting friends to a huddle.
@@ -45,6 +48,7 @@ export default {
             pendingIds: [],
             /** Current search query text. */
             searchQuery: '',
+            searchInputId: `invite-friends-search-${nextInviteFriendsModalId++}`,
             /** Callback invoked when inviting a friend. */
             inviteCallback: null
         };

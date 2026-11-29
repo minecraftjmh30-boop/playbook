@@ -14,7 +14,9 @@
                     class="form-control"
                     :class="{ 'is-invalid': submitted && formErrors.email, 'is-valid': submitted && !formErrors.email && email }"
                     id="email"
+                    name="email"
                     v-model="email"
+                    autocomplete="username"
                     required
                     placeholder="Enter your email"
                 >
