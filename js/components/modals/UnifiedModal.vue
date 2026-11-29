@@ -1,10 +1,10 @@
 <template>
     <BaseModal :show="show" :title="title" @close="handleClose">
         <div v-for="field in fields" :key="field.id" class="mb-3">
-            <label class="form-label">{{ field.label }}</label>
-            <input v-if="field.type === 'text' || field.type === 'password' || field.type === 'email'" :type="field.type" class="form-control" :placeholder="field.placeholder" v-model="values[field.id]" @keyup.enter="handleSubmit">
-            <textarea v-else-if="field.type === 'textarea'" class="form-control" :rows="field.rows || 3" :placeholder="field.placeholder" v-model="values[field.id]"></textarea>
-            <select v-else-if="field.type === 'select'" class="form-select" v-model="values[field.id]">
+            <label class="form-label" :for="fieldInputId(field)">{{ field.label }}</label>
+            <input :id="fieldInputId(field)" v-if="field.type === 'text' || field.type === 'password' || field.type === 'email'" :type="field.type" class="form-control" :placeholder="field.placeholder" v-model="values[field.id]" @keyup.enter="handleSubmit">
+            <textarea :id="fieldInputId(field)" v-else-if="field.type === 'textarea'" class="form-control" :rows="field.rows || 3" :placeholder="field.placeholder" v-model="values[field.id]"></textarea>
+            <select :id="fieldInputId(field)" v-else-if="field.type === 'select'" class="form-select" v-model="values[field.id]">
                 <option v-for="opt in field.options" :key="opt.value" :value="opt.value">{{ opt.label }}</option>
             </select>
         </div>
@@ -19,6 +19,8 @@
 import { inject } from 'vue';
 import { ToastKey } from '../../core/keys.js';
 import BaseModal from './BaseModal.vue';
+
+let nextUnifiedModalId = 0;
 
 /**
  * Generic form modal driven by a fields array configuration.
@@ -57,6 +59,7 @@ export default {
     },
     data() {
         return {
+            instanceId: nextUnifiedModalId++,
             values: {}
         };
     },
@@ -69,6 +72,10 @@ export default {
         }
     },
     methods: {
+        /** Return a unique form control ID for a field in this modal instance. */
+        fieldInputId(field) {
+            return `unified-modal-${this.instanceId}-${field.id}`;
+        },
         /** Close the modal and emit close event. */
         handleClose() {
             this.$emit('update:show', false);

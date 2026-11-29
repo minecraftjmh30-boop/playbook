@@ -1,8 +1,8 @@
 <template>
     <BaseModal :show="show" title="Join a Huddle" @close="$emit('close')">
         <div class="mb-3">
-            <label class="form-label">Enter Huddle Code</label>
-            <input type="text" class="form-control" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" placeholder="e.g. 123" @keyup.enter="$emit('join')">
+            <label class="form-label" :for="codeInputId">Enter Huddle Code</label>
+            <input :id="codeInputId" type="text" class="form-control" :value="modelValue" @input="$emit('update:modelValue', $event.target.value)" placeholder="e.g. 123" @keyup.enter="$emit('join')">
         </div>
         <template #footer>
             <button type="button" class="btn btn-secondary" @click="$emit('close')">Cancel</button>
@@ -13,6 +13,9 @@
 
 <script>
 import BaseModal from './BaseModal.vue';
+
+let nextJoinHuddleModalId = 0;
+
 /**
  * Simple modal for entering a huddle join code.
  * Uses v-model for the code input and emits close/join events.
@@ -20,6 +23,11 @@ import BaseModal from './BaseModal.vue';
 export default {
     name: 'JoinHuddleModal',
     components: { BaseModal },
+    data() {
+        return {
+            codeInputId: `join-huddle-code-${nextJoinHuddleModalId++}`
+        };
+    },
     props: {
         /** Whether the modal is visible. */
         show: {
