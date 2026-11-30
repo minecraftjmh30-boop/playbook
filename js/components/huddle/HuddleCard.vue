@@ -27,6 +27,15 @@
     </div>
 </template>
 
+<style scoped>
+.card-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+</style>
+
 <script>
 /**
  * Displays a single huddle card with name, description, location,

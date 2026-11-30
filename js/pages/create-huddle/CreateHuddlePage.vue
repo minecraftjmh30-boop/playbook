@@ -36,7 +36,7 @@
                             </div>
                             <div class="row">
                                 <div class="col-md-6 mb-3"><label for="startDate" class="form-label">Time Frame Start (Optional)</label><input type="datetime-local" class="form-control" id="startDate" v-model="huddle.startDate"></div>
-                                <div class="col-md-6 mb-3"><label for="endDate" class="form-label">Time Frame End (Optional)</label><input type="datetime-local" class="form-control" id="endDate" v-model="huddle.endDate"></div>
+                                <div class="col-md-6 mb-3"><label for="endDate" class="form-label">Time Frame End (Optional)</label><input type="datetime-local" class="form-control" :class="{'is-invalid': submitted && formErrors.timeFrame}" id="endDate" v-model="huddle.endDate" :min="huddle.startDate || undefined"><div v-if="submitted && formErrors.timeFrame" class="invalid-feedback d-block">{{ formErrors.timeFrame }}</div></div>
                             </div>
                             <div class="d-flex justify-content-between">
                                 <a href="#" @click.prevent="cancel" class="btn btn-secondary">Cancel</a>
@@ -98,7 +98,8 @@ export default {
             formErrors: {
                 name: '',
                 description: '',
-                location: ''
+                location: '',
+                timeFrame: ''
             },
             submitted: false,
             status: 'idle',
@@ -220,6 +221,7 @@ export default {
                     this.formErrors.name = err.fields.name || '';
                     this.formErrors.description = err.fields.description || '';
                     this.formErrors.location = err.fields.location || '';
+                    this.formErrors.timeFrame = err.fields.timeFrame || '';
                 } else {
                     this.toast.error(err.message || 'Failed to save huddle');
                 }

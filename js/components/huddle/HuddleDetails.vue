@@ -7,7 +7,7 @@
         <div class="card-body">
             <div v-if="!editing">
                 <h5 class="mt-0">{{ huddle.name }}</h5>
-                <p>{{ huddle.description }}</p>
+                <p class="description-scroll">{{ huddle.description }}</p>
                 <hr>
                 <h6 class="mt-0">Location & Code</h6>
                 <div class="row">
@@ -28,6 +28,11 @@
                 <div class="mb-3"><label class="form-label" :for="`${inputIdPrefix}-name`">Name</label><input :id="`${inputIdPrefix}-name`" type="text" class="form-control" v-model="editName"></div>
                 <div class="mb-3"><label class="form-label" :for="`${inputIdPrefix}-description`">Description</label><textarea :id="`${inputIdPrefix}-description`" class="form-control" rows="3" v-model="editDescription"></textarea></div>
                 <div class="mb-3"><label class="form-label" :for="`${inputIdPrefix}-location`">Location</label><input :id="`${inputIdPrefix}-location`" type="text" class="form-control" v-model="editLocation"></div>
+                <div class="row">
+                    <div class="col-md-6 mb-3"><label class="form-label" :for="`${inputIdPrefix}-start-date`">Time Frame Start (Optional)</label><input :id="`${inputIdPrefix}-start-date`" type="datetime-local" class="form-control" v-model="editStartDate"></div>
+                    <div class="col-md-6 mb-3"><label class="form-label" :for="`${inputIdPrefix}-end-date`">Time Frame End (Optional)</label><input :id="`${inputIdPrefix}-end-date`" type="datetime-local" class="form-control" v-model="editEndDate" :min="editStartDate || undefined"></div>
+                </div>
+                <p class="form-text">Changing the time frame clears all planned dates.</p>
                 <div class="d-flex gap-2">
                     <button class="btn btn-primary btn-sm" @click="saveEdit">Save</button>
                     <button class="btn btn-secondary btn-sm" @click="cancelEdit">Cancel</button>
@@ -41,6 +46,7 @@
 import { inject } from 'vue';
 import { formatDate, sanitizeInput } from '../../core/utils.js';
 import { ToastKey } from '../../core/keys.js';
+import { DateRange } from '../../models/DateRange.js';
 
 let nextHuddleDetailsId = 0;
 
@@ -85,7 +91,9 @@ export default {
             editing: false,
             editName: '',
             editDescription: '',
-            editLocation: ''
+            editLocation: '',
+            editStartDate: '',
+            editEndDate: ''
         };
     },
 
@@ -97,6 +105,8 @@ export default {
             this.editName = this.huddle.name;
             this.editDescription = this.huddle.description;
             this.editLocation = this.huddle.location;
+            this.editStartDate = this.huddle.startDate || '';
+            this.editEndDate = this.huddle.endDate || '';
             this.editing = true;
         },
 
@@ -109,11 +119,21 @@ export default {
                 this.toast.error('Name cannot be empty.');
                 return;
             }
+            if (!new DateRange(this.editStartDate, this.editEndDate).isValid) {
+                this.toast.error('End time cannot be before start time.');
+                return;
+            }
             const name = sanitizeInput(this.editName.trim());
             const description = sanitizeInput(this.editDescription.trim());
             const location = sanitizeInput(this.editLocation.trim()) || 'Virtual';
             this.editing = false;
-            this.$emit('save', { name, description, location });
+            this.$emit('save', {
+                name,
+                description,
+                location,
+                startDate: this.editStartDate || null,
+                endDate: this.editEndDate || null
+            });
         },
 
         /**
@@ -150,3 +170,11 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.description-scroll {
+    line-height: 1.5;
+    max-height: 6em;
+    overflow-y: auto;
+}
+</style>

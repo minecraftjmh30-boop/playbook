@@ -12,6 +12,14 @@ export class DateRange {
     }
 
     /**
+     * Whether the range is empty-sided or ends no earlier than it starts.
+     * @returns {boolean}
+     */
+    get isValid() {
+        return !this.start || !this.end || this.start <= this.end;
+    }
+
+    /**
      * Check if a date falls within this range.
      * @param {Date} date
      * @returns {boolean}

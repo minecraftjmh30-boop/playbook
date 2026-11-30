@@ -94,6 +94,7 @@
                         :can-post="true"
                         @send-message="sendMessage"
                         @delete-message="deleteMessage"
+                        @refresh-messages="loadMessages"
                     />
                     <HuddleParticipants
                         :participants="huddle.participantList"
@@ -384,18 +385,25 @@ export default {
         /**
          * Save huddle details via the API.
          * Called when HuddleDetails emits the save event.
-         * @param {object} data - { name, description, location }
+         * @param {object} data - Updated huddle details and timeframe.
          */
         async saveDetails(data) {
             if (!this.huddle) return;
-            this.huddle.name = data.name;
-            this.huddle.description = data.description;
-            this.huddle.location = data.location;
+            const timeframeChanged = this.huddle.startDate !== data.startDate || this.huddle.endDate !== data.endDate;
+            const editedHuddle = this.huddle.clone();
+            editedHuddle.name = data.name;
+            editedHuddle.description = data.description;
+            editedHuddle.location = data.location;
+            editedHuddle.startDate = data.startDate;
+            editedHuddle.endDate = data.endDate;
+            if (timeframeChanged) editedHuddle.selectedDates = [];
             try {
-                const updated = await this.huddleApi.update(this.huddle);
+                const updated = await this.huddleApi.update(editedHuddle);
                 store.huddles.upsert(updated);
                 this.huddle = updated;
-                this.toast.success('Huddle details updated!');
+                this.toast.success(timeframeChanged
+                    ? 'Time frame updated and planned dates cleared.'
+                    : 'Huddle details updated!');
             } catch (err) {
                 this.toast.error('Failed to update huddle.');
             }

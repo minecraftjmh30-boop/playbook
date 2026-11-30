@@ -212,14 +212,15 @@ export class Huddle extends BaseModel {
 
     /**
      * Validate the editable fields (moved from CreateHuddlePage.validateForm).
-     * @returns {{name: string, description: string, location: string}} Error per field; empty string means valid.
+     * @returns {{name: string, description: string, location: string, timeFrame: string}} Error per field; empty string means valid.
      */
     validate() {
         return {
             name: !this.name.trim() ? 'Huddle name is required.'
                 : this.name.trim().length < 3 ? 'Name must be at least 3 characters.' : '',
             description: this.description.trim() ? '' : 'Description is required.',
-            location: this.location.trim() ? '' : 'Location is required.'
+            location: this.location.trim() ? '' : 'Location is required.',
+            timeFrame: this.timeFrame.isValid ? '' : 'End time cannot be before start time.'
         };
     }
 

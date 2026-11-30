@@ -1,6 +1,11 @@
 <template>
     <div class="card">
-        <div class="card-header">Group Chat</div>
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <span>Group Chat</span>
+            <button class="btn btn-sm btn-outline-secondary" type="button" @click="$emit('refresh-messages')" :disabled="loading">
+                <i class="bi bi-arrow-clockwise me-1" aria-hidden="true"></i>Refresh
+            </button>
+        </div>
         <div class="card-body messages">
             <div v-if="loading" class="text-muted text-center py-4">
                 Loading messages...
@@ -82,7 +87,7 @@ export default {
         }
     },
 
-    emits: ['send-message', 'delete-message'],
+    emits: ['send-message', 'delete-message', 'refresh-messages'],
 
     data() {
         return {

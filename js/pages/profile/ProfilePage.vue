@@ -22,7 +22,7 @@
                         <div class="card-header">Huddles I'm In</div>
                         <ul class="list-group list-group-flush">
                             <li v-for="huddle in myHuddles" :key="huddle.id" class="list-group-item d-flex justify-content-between align-items-center">
-                                <div><strong>{{ huddle.name }}</strong><p class="mb-0 small text-muted">{{ huddle.description }}</p></div>
+                                <div><strong>{{ huddle.name }}</strong><p class="mb-0 small text-muted huddle-description">{{ huddle.description }}</p></div>
                                 <router-link :to="{ path: '/huddle', query: { id: huddle.id } }" class="btn btn-primary btn-sm">Go to Huddle</router-link>
                             </li>
                         </ul>
@@ -174,6 +174,7 @@ export default {
 .profile-nav { position: sticky; top: 1rem; }
 .profile-nav .nav-link { cursor: pointer; white-space: nowrap; }
 .profile-section { scroll-margin-top: 2rem; }
+.huddle-description { line-height: 1.5; max-height: 6em; overflow-y: auto; }
 
 @media (max-width: 700px) {
     .profile-nav { display: none; }

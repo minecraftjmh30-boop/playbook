@@ -4,7 +4,7 @@
         <div class="card-body">
             <p><strong class="me-2">Name:</strong> {{ userInfo.name }}</p>
             <p><strong class="me-2">Email:</strong> {{ userInfo.email }}</p>
-            <p><strong class="me-2">Date Joined:</strong> {{ userInfo.dateJoined }}</p>
+            <p><strong class="me-2">Date Joined:</strong> {{ formattedDateJoined }}</p>
         </div>
     </div>
 </template>
@@ -22,5 +22,14 @@ export default {
             default: () => ({ name: '', email: '', dateJoined: '' })
         }
     },
+    computed: {
+        formattedDateJoined() {
+            if (!this.userInfo.dateJoined) {
+                return '';
+            }
+            const date = new Date(this.userInfo.dateJoined);
+            return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString();
+        }
+    }
 };
 </script>
