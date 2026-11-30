@@ -74,7 +74,7 @@ export class MessageApi extends BaseApi {
                 sentAt: serverTimestamp()
             };
 
-            const msgRef = doc(this.firestore, `huddles/${huddleId}/messages`);
+            const msgRef = doc(collection(this.firestore, `huddles/${huddleId}/messages`));
             await setDoc(msgRef, msgData);
 
             return ModelFactory.message({

@@ -18,6 +18,7 @@ import {
     setDoc,
     updateDoc,
     deleteDoc,
+    arrayUnion,
     writeBatch,
     query,
     where,
@@ -139,7 +140,7 @@ export class HuddleApi extends BaseApi {
             const uid = user.uid;
             const code = generateCode();
             const now = new Date().toISOString();
-            const huddleId = doc(this.firestore, 'huddles').id;
+            const huddleId = doc(collection(this.firestore, 'huddles')).id;
 
             const huddleData = {
                 name: huddle.name,
@@ -233,7 +234,7 @@ export class HuddleApi extends BaseApi {
 
     /**
      * Join a huddle by code.
-     * Looks up huddleCodes, writes joins document and adds to members in a batch.
+     * Looks up huddleCodes, then atomically writes a join record and adds the caller to members.
      * @param {string} code - The 5-character join code.
      * @returns {Promise<{huddle: import('../models/Huddle.js').Huddle, joined: boolean}>}
      */
@@ -251,13 +252,17 @@ export class HuddleApi extends BaseApi {
             }
 
             const huddleId = codeDoc.data().huddleId;
-            const huddleDoc = await getDoc(doc(this.firestore, 'huddles', huddleId));
-            if (!huddleDoc.exists()) {
-                throw BaseApi.toApiError({ code: 'not-found', message: 'Huddle not found' });
+            const huddleRef = doc(this.firestore, 'huddles', huddleId);
+            let alreadyMember = false;
+            try {
+                const huddleDoc = await getDoc(huddleRef);
+                if (!huddleDoc.exists()) {
+                    throw BaseApi.toApiError({ code: 'not-found', message: 'Huddle not found' });
+                }
+                alreadyMember = (huddleDoc.data().members || []).includes(uid);
+            } catch (err) {
+                if (err.code !== 'permission-denied') throw err;
             }
-
-            const huddleData = huddleDoc.data();
-            const alreadyMember = (huddleData.members || []).includes(uid);
 
             if (!alreadyMember) {
                 // Add to members and write joins document
@@ -265,8 +270,8 @@ export class HuddleApi extends BaseApi {
                 batch.set(doc(this.firestore, `huddles/${huddleId}/joins/${uid}`), {
                     code: code.toUpperCase()
                 });
-                batch.update(doc(this.firestore, 'huddles', huddleId), {
-                    members: [...(huddleData.members || []), uid]
+                batch.update(huddleRef, {
+                    members: arrayUnion(uid)
                 });
                 await batch.commit();
             }

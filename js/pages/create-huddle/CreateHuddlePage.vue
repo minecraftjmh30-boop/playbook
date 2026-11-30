@@ -213,7 +213,7 @@ export default {
                     const created = await huddleApi.create(this.huddle);
                     store.huddles.upsert(created);
                     this.toast.success(`Huddle "${sanitizedName}" created successfully!`);
-                    this.router.push({ path: '/huddle', query: { id: created.id } });
+                    this.router.push('/');
                 }
             } catch (err) {
                 if (err instanceof ApiError && err.fields) {

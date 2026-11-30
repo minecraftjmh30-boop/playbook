@@ -112,3 +112,9 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.modal[open] {
+    display: block;
+}
+</style>

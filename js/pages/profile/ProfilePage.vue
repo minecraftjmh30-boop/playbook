@@ -47,6 +47,7 @@
 import { computed, inject } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
+import { sanitizeInput } from '../../core/utils.js';
 import { store } from '../../core/store.js';
 import { auth, logout } from '../../core/auth.js';
 import ProfileInfo from '../../components/profile/ProfileInfo.vue';

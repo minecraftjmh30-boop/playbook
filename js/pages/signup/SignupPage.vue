@@ -44,7 +44,7 @@
             <PasswordField
                 v-model="password"
                 label="Password"
-                :error="submitted && formErrors.password"
+                :error="submitted ? formErrors.password : ''"
                 autocomplete="new-password"
                 :show-strength="true"
                 placeholder="Create a password"

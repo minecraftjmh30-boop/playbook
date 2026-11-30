@@ -19,7 +19,10 @@ export class Message {
      */
     get time() {
         if (this._time) return this._time;
-        if (this.sentAt) return new Date(this.sentAt).toLocaleTimeString();
+        if (this.sentAt) {
+            const sentAt = typeof this.sentAt.toDate === 'function' ? this.sentAt.toDate() : this.sentAt;
+            return new Date(sentAt).toLocaleTimeString();
+        }
         return new Date().toLocaleTimeString();
     }
 

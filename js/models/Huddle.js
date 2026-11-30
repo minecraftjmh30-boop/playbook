@@ -35,7 +35,10 @@ export class Huddle extends BaseModel {
         super();
         Object.assign(this, { id, name, description, location, status, code, owner,
             pendingInvites, selectedDates, startDate, endDate, createdAt, geo });
-        this.participants = participants ?? (owner ? [owner] : []);
+        this.participants = participants ?? [];
+        if (owner && !this.participants.includes(owner)) {
+            this.participants = [owner, ...this.participants];
+        }
         this.memberNames = memberNames ?? {};
         this.messages = new MessageCollection(messages);
     }

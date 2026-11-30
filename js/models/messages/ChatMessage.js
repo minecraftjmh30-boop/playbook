@@ -7,11 +7,11 @@ import { Message } from './Message.js';
 export class ChatMessage extends Message {
     /**
      * Create a chat message.
-     * @param {{user: string, userName?: string, text: string, id?: string, sentAt?: string}} data - Message data.
+     * @param {{user?: string, sender?: string, userName?: string, text: string, id?: string, sentAt?: string}} data - Message data.
      */
-    constructor({ user = 'Anonymous', userName = null, ...rest } = {}) {
+    constructor({ user = null, sender = null, userName = null, ...rest } = {}) {
         super(rest);
-        this.user = user;
+        this.user = user ?? sender ?? 'Anonymous';
         this.userName = userName;
     }
 

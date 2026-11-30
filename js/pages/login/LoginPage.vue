@@ -26,7 +26,7 @@
             <PasswordField
                 v-model="password"
                 label="Password"
-                :error="submitted && formErrors.password"
+                :error="submitted ? formErrors.password : ''"
                 autocomplete="current-password"
                 placeholder="Enter your password"
             />

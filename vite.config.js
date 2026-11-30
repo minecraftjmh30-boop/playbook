@@ -8,6 +8,11 @@ export default defineConfig({
     root,
     plugins: [vue()],
     publicDir: 'public',
+    optimizeDeps: {
+        esbuildOptions: {
+            sourcemap: false
+        }
+    },
     css: {
         preprocessorOptions: {
             scss: {

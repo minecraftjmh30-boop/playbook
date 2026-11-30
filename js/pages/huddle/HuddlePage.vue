@@ -10,9 +10,6 @@
                 <button v-if="huddle.isOwner(currentUser)" class="btn btn-outline-primary btn-sm" @click="openInviteModal">
                     <i class="bi bi-person-plus me-1"></i>Invite
                 </button>
-                <button v-if="huddle.isOwner(currentUser)" class="btn btn-outline-secondary btn-sm ms-1" @click="editHuddle">
-                    <i class="bi bi-pencil me-1"></i>Edit
-                </button>
             </template>
         </div>
 
@@ -58,9 +55,6 @@
                     <div class="card mb-4">
                         <div class="card-header d-flex justify-content-between align-items-center">
                             <span>Huddle Schedule</span>
-                            <button class="btn btn-outline-primary btn-sm" @click="showCompareSchedules">
-                                Compare Schedules
-                            </button>
                         </div>
                         <div class="card-body">
                             <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="false" :overlay-status="getOverlayStatus" :selected-dates="huddle.selectedDates || []" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
@@ -93,6 +87,7 @@
                     <HuddleChat
                         :messages="huddle.messages.items"
                         :current-user="currentUser"
+                        :member-names="huddle.memberNames"
                         :owner-id="huddle.owner"
                         :loading="messagesStatus === 'loading'"
                         :sending="sending"
@@ -573,19 +568,6 @@ export default {
                 canSelectDate: !!(this.currentUser && this.huddle && this.huddle.isOwner(this.currentUser)),
                 onTogglePlanned: (dateKey) => this.selectDateAsPlanned(dateKey)
             });
-        },
-
-        showCompareSchedules() {
-            // Show overlay for the first planned date or the first day of the huddle
-            if (!this.huddle) return;
-            const dates = this.huddle.selectedDates;
-            if (dates && dates.length > 0) {
-                this.showScheduleOverlay({ dateKey: dates[0], type: 'actual' });
-            } else if (this.huddle.startDate) {
-                const startDate = new Date(this.huddle.startDate);
-                const dateKey = `${startDate.getFullYear()}-${String(startDate.getMonth() + 1).padStart(2, '0')}-${String(startDate.getDate()).padStart(2, '0')}`;
-                this.showScheduleOverlay({ dateKey, type: 'actual' });
-            }
         },
 
         handleDayClick(day) {

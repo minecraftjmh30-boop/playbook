@@ -55,6 +55,11 @@ export default {
             type: String,
             default: ''
         },
+        /** Map of member IDs to display names. */
+        memberNames: {
+            type: Object,
+            default: () => ({})
+        },
         /** Huddle owner user ID. */
         ownerId: {
             type: String,
@@ -104,7 +109,7 @@ export default {
          */
         displayUser(msg) {
             if (msg.user === this.currentUser) return 'Me';
-            return msg.userName || msg.user;
+            return msg.userName || this.memberNames[msg.user] || msg.user;
         },
 
         /**
