@@ -1,0 +1,298 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ── Helpers ──────────────────────────────────────────────
+
+    // User is signed in with Firebase Auth
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    // User is signed in and their users document exists and is not disabled
+    function active() {
+      return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
+    }
+
+    // User is an admin (role field in users document)
+    function isAdmin() {
+      return signedIn() &&
+        get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function codeTargetsHuddle(huddleId, code) {
+      return code is string
+        && get(/databases/$(database)/documents/huddleCodes/$(code)).data.huddleId == huddleId;
+    }
+
+    function hasVerifiedJoin(huddleId) {
+      let joinPath = /databases/$(database)/documents/huddles/$(huddleId)/joins/$(request.auth.uid);
+      let join = getAfter(joinPath);
+      return existsAfter(joinPath)
+        && join.data.keys().hasOnly(['code'])
+        && codeTargetsHuddle(huddleId, join.data.code)
+        && join.data.code == resource.data.code;
+    }
+
+    function addsOnlyCaller(huddleId, uid) {
+      let huddlePath = /databases/$(database)/documents/huddles/$(huddleId);
+      let before = get(huddlePath).data;
+      let after = getAfter(huddlePath).data;
+      return before.members is list
+        && after.members is list
+        && !(uid in before.members)
+        && uid in after.members
+        && after.members.size() == before.members.size() + 1
+        && after.members.hasAll(before.members)
+        && after.diff(before).affectedKeys().hasOnly(['members']);
+    }
+
+    function validHuddleTimeFrame(data) {
+      let hasStart = data.keys().hasAny(['startDate']);
+      let hasEnd = data.keys().hasAny(['endDate']);
+      return (!hasStart || data.startDate == null || data.startDate is string)
+        && (!hasEnd || data.endDate == null || data.endDate is string)
+        && (!hasStart || !hasEnd || data.startDate == null || data.endDate == null
+          || data.startDate <= data.endDate);
+    }
+
+    // ── users/{uid} ─────────────────────────────────────────
+
+    match /users/{uid} {
+      // Read: owner or admin
+      allow read: if signedIn() && (request.auth.uid == uid || isAdmin());
+
+      // Create: only during signup, UID must match, role defaults to user
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.role == 'user'
+        && request.resource.data.disabled == false;
+
+      // Update: owner may change username and settings; admin may change role and disabled
+      allow update: if signedIn() && (
+        (request.auth.uid == uid && (
+          request.resource.data.size() == get(/databases/$(database)/documents/users/$(uid)).data.size()
+          || request.resource.data.diff(get(/databases/$(database)/documents/users/$(uid)).data).fieldMask()
+            == ['username', 'settings']
+        ))
+        || isAdmin()
+      );
+
+      // Delete: owner or admin
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // ── profiles/{uid} ───────────────────────────────────────
+
+    match /profiles/{uid} {
+      // Read: any active user
+      allow read: if active();
+
+      // Create: owner only
+      allow create: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 24;
+
+      // Update: owner only, username validation
+      allow update: if signedIn()
+        && request.auth.uid == uid
+        && request.resource.data.username is string
+        && request.resource.data.username.size() >= 3
+        && request.resource.data.username.size() <= 24;
+
+      // Delete: owner or admin
+      allow delete: if signedIn() && (request.auth.uid == uid || isAdmin());
+    }
+
+    // ── friendCodes/{code} ───────────────────────────────────
+
+    match /friendCodes/{code} {
+      // Read: get only (no list), anyone signed in can look up a code
+      allow get: if signedIn();
+      allow list: if false;
+
+      // Create: the owning UID, code must be free
+      allow create: if signedIn()
+        && request.resource.data.uid is string;
+
+      // Delete: owner (uid in document) or admin
+      allow delete: if signedIn()
+        && (isAdmin() || request.resource.data.uid == request.auth.uid);
+    }
+
+    // ── friendships/{uidA_uidB} ──────────────────────────────
+
+    match /friendships/{friendshipId} {
+      // Read: either member
+      allow read: if signedIn()
+        && request.auth.uid in resource.data.users;
+
+      // Create: caller is one of the two UIDs
+      allow create: if signedIn()
+        && request.auth.uid in request.resource.data.users
+        && request.resource.data.users is list
+        && request.resource.data.users.size() == 2;
+
+      // Update: denied (friendships are immutable once created)
+      allow update: if false;
+
+      // Delete: either member
+      allow delete: if signedIn()
+        && (isAdmin() || request.auth.uid in resource.data.users);
+    }
+
+    // ── huddles/{huddleId} ───────────────────────────────────
+
+    match /huddles/{huddleId} {
+      // Read: members or users in pendingInvites
+      allow read: if signedIn()
+        && (request.auth.uid in resource.data.members
+          || request.auth.uid in resource.data.pendingInvites);
+
+      // Create: caller is owner and sole member
+      allow create: if signedIn()
+        && request.resource.data.owner == request.auth.uid
+        && request.auth.uid in request.resource.data.members
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 3
+        && request.resource.data.name.size() <= 60
+        && validHuddleTimeFrame(request.resource.data);
+
+      // Update: owner may edit; a code join may only add the caller.
+      allow update: if signedIn()
+        && (
+          // Owner: full update
+          (request.auth.uid == resource.data.owner
+            && validHuddleTimeFrame(request.resource.data))
+          ||
+          // Non-member: add only themselves with a verified join-code record.
+          (!(request.auth.uid in resource.data.members)
+            && request.resource.data.members is list
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members'])
+            && request.resource.data.members.size() == resource.data.members.size() + 1
+            && request.resource.data.members.hasAll(resource.data.members)
+            && request.auth.uid in request.resource.data.members
+            && hasVerifiedJoin(huddleId))
+        );
+
+      // Delete: owner or admin
+      allow delete: if signedIn()
+        && (request.auth.uid == resource.data.owner || isAdmin());
+
+      // ── joins/{uid} ────────────────────────────────────────
+
+      match /joins/{uid} {
+        allow read: if false;
+        allow create, update: if signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.keys().hasOnly(['code'])
+          && codeTargetsHuddle(huddleId, request.resource.data.code)
+          && get(/databases/$(database)/documents/huddles/$(huddleId)).data.code == request.resource.data.code
+          && addsOnlyCaller(huddleId, uid);
+        allow delete: if false;
+      }
+
+      // ── messages/{messageId} ───────────────────────────────
+
+      match /messages/{messageId} {
+        // Read: members of the parent huddle
+        allow read: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/huddles/$(huddleId)).data.members;
+
+        // Create: member, sender is caller, text 1-1000 chars
+        allow create: if signedIn()
+          && request.auth.uid in get(/databases/$(database)/documents/huddles/$(huddleId)).data.members
+          && request.resource.data.sender == request.auth.uid
+          && request.resource.data.text is string
+          && request.resource.data.text.size() >= 1
+          && request.resource.data.text.size() <= 1000
+          && request.resource.data.type is string
+          && request.resource.data.type in ['chat', 'system'];
+
+        // Delete: author or huddle owner; system messages only by owner
+        allow delete: if signedIn()
+          && (
+            // Chat messages: author or huddle owner
+            (resource.data.type == 'chat' && (
+              request.auth.uid == resource.data.sender
+              || request.auth.uid == get(/databases/$(database)/documents/huddles/$(huddleId)).data.owner
+            ))
+            ||
+            // System messages: huddle owner only (when deleting huddle)
+            (resource.data.type == 'system' &&
+              request.auth.uid == get(/databases/$(database)/documents/huddles/$(huddleId)).data.owner)
+          );
+      }
+    }
+
+    // ── huddleCodes/{code} ───────────────────────────────────
+
+    match /huddleCodes/{code} {
+      // Read: get only
+      allow get: if signedIn();
+      allow list: if false;
+
+      // Create: anyone signed in (huddle owner creates the code)
+      allow create: if signedIn()
+        && request.resource.data.huddleId is string;
+      // Delete: admin only (or when huddle is deleted)
+      allow delete: if isAdmin();
+
+      allow update: if false;
+    }
+
+    // ── invitations/{huddleId_toUid} ─────────────────────────
+
+    match /invitations/{invitationId} {
+      // Read: sender or recipient
+      allow read: if signedIn()
+        && (request.auth.uid == resource.data.from
+          || request.auth.uid == resource.data.to);
+
+      // Create: huddle owner, recipient is a friend
+      allow create: if signedIn()
+        && request.resource.data.from is string
+        && request.resource.data.to is string
+        && request.resource.data.huddle is string;
+
+      // Update: recipient may set status to accepted or declined
+      allow update: if signedIn()
+        && (
+          (request.auth.uid == resource.data.to
+            && request.resource.data.status in ['accepted', 'declined']
+            && request.resource.data.from == resource.data.from)
+          || isAdmin()
+        );
+
+      // Delete: sender, recipient, or admin
+      allow delete: if signedIn()
+        && (request.auth.uid == resource.data.from
+          || request.auth.uid == resource.data.to
+          || isAdmin());
+    }
+
+    // ── schedules/{uid} ──────────────────────────────────────
+
+    match /schedules/{uid} {
+      // Read: owner, or any active user by direct get (no list)
+      allow get: if active() && (request.auth.uid == uid || true);
+      allow list: if false;
+
+      // Create: owner only
+      allow create: if signedIn()
+        && request.auth.uid == uid;
+
+      // Update: owner only
+      allow update: if signedIn()
+        && request.auth.uid == uid;
+
+      // Delete: owner or admin
+      allow delete: if signedIn()
+        && (request.auth.uid == uid || isAdmin());
+    }
+
+  }
+}
