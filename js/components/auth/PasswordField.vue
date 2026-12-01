@@ -25,7 +25,7 @@
         </div>
         <div v-if="error" class="invalid-feedback d-block">{{ error }}</div>
         <div v-if="showStrength && modelValue" class="mt-2">
-            <div class="progress" style="height: 6px;">
+            <div class="progress password-strength-meter">
                 <div
                     class="progress-bar"
                     :class="strengthColor"

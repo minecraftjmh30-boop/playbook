@@ -1,7 +1,7 @@
 <template>
     <main class="container my-5 flex-grow-1">
         <div class="row">
-            <div class="col-md-3">
+            <div class="col-md-3 d-none d-md-block">
                 <nav class="profile-nav">
                     <ul class="nav flex-column">
                         <li class="nav-item"><a class="nav-link" href="#" @click.prevent="scrollToSection('profile-main')">Profile Info</a></li>
@@ -21,12 +21,12 @@
                     <div class="card mb-4">
                         <div class="card-header">Huddles I'm In</div>
                         <ul class="list-group list-group-flush">
-                            <li v-for="huddle in myHuddles" :key="huddle.id" class="list-group-item d-flex justify-content-between align-items-center">
+                            <li v-for="huddle in myHuddles" :key="huddle.id" class="list-group-item d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-sm-between gap-2">
                                 <div><strong>{{ huddle.name }}</strong><p class="mb-0 small text-muted huddle-description">{{ huddle.description }}</p></div>
                                 <router-link :to="{ path: '/huddle', query: { id: huddle.id } }" class="btn btn-primary btn-sm">Go to Huddle</router-link>
                             </li>
                         </ul>
-                        <div v-if="myHuddles.length === 0" class="card-body text-muted text-center">You're not in any huddles yet.</div>
+                        <div v-if="myHuddles.length === 0" class="card-body text-muted text-center">No huddles here yet—head Home to start or join one.</div>
                     </div>
                 </section>
                 <section ref="profile-friends" class="profile-section mb-5">
@@ -175,9 +175,4 @@ export default {
 .profile-nav .nav-link { cursor: pointer; white-space: nowrap; }
 .profile-section { scroll-margin-top: 2rem; }
 .huddle-description { line-height: 1.5; max-height: 6em; overflow-y: auto; }
-
-@media (max-width: 700px) {
-    .profile-nav { display: none; }
-    .col-md-9 { flex: 0 0 100%; max-width: 100%; }
-}
 </style>

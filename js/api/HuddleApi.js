@@ -322,14 +322,29 @@ export class HuddleApi extends BaseApi {
     }
 
     /**
-     * Leave a huddle. Member removes themselves.
+     * Leave a huddle. Non-owner members remove themselves.
      * @param {string} huddleId - Huddle ID.
      * @param {string} userId - The user's own ID.
      * @returns {Promise<void>}
      */
     async leave(huddleId, userId) {
         try {
-            await this.removeParticipant(huddleId, userId);
+            const user = auth.currentUser;
+            if (!user || user.uid !== userId) {
+                throw BaseApi.toApiError({ code: 'permission-denied', message: 'Cannot leave a huddle for another user' });
+            }
+
+            const huddleRef = doc(this.firestore, 'huddles', huddleId);
+            const huddleDoc = await getDoc(huddleRef);
+            if (!huddleDoc.exists()) {
+                throw BaseApi.toApiError({ code: 'not-found', message: 'Huddle not found' });
+            }
+
+            const data = huddleDoc.data();
+            const members = data.members || [];
+            if (data.owner === userId || !members.includes(userId)) return;
+
+            await updateDoc(huddleRef, { members: members.filter(member => member !== userId) });
         } catch (err) {
             throw BaseApi.toApiError(err);
         }

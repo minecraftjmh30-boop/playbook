@@ -11,8 +11,8 @@
                 <hr>
                 <h6 class="mt-0">Location & Code</h6>
                 <div class="row">
-                    <div class="col-6"><p><i class="bi bi-geo-alt"></i> {{ huddle.location }}</p></div>
-                    <div class="col-6">
+                    <div class="col-12 col-sm-6"><p><i class="bi bi-geo-alt"></i> {{ huddle.location }}</p></div>
+                    <div class="col-12 col-sm-6">
                         <p class="mb-0">Huddle Code: <strong>{{ huddle.code }}</strong></p>
                         <button class="btn btn-link btn-sm p-0 mt-1" @click="copyInviteLink" title="Copy invite link">
                             <i class="bi bi-link-45deg"></i> Copy invite link
@@ -33,7 +33,7 @@
                     <div class="col-md-6 mb-3"><label class="form-label" :for="`${inputIdPrefix}-end-date`">Time Frame End (Optional)</label><input :id="`${inputIdPrefix}-end-date`" type="datetime-local" class="form-control" v-model="editEndDate" :min="editStartDate || undefined"></div>
                 </div>
                 <p class="form-text">Changing the time frame clears all planned dates.</p>
-                <div class="d-flex gap-2">
+                <div class="d-grid d-sm-flex gap-2">
                     <button class="btn btn-primary btn-sm" @click="saveEdit">Save</button>
                     <button class="btn btn-secondary btn-sm" @click="cancelEdit">Cancel</button>
                 </div>

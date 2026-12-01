@@ -5,13 +5,14 @@
             <div class="card-body pb-0">
                 <input type="text" class="form-control form-control-sm mb-2" placeholder="Search friends by name..." :value="friendSearch" @input="friendSearch = $event.target.value">
             </div>
-            <ul class="list-group list-group-flush">
-                <li class="list-group-item d-flex justify-content-between align-items-center" v-for="friend in filteredFriends" :key="friend.id">
+            <EmptyState v-if="friends.length === 0" icon="bi bi-people" title="Your crew starts here" message="Add a friend with their code and start planning something together." />
+            <ul v-else class="list-group list-group-flush">
+                <li class="list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2" v-for="friend in filteredFriends" :key="friend.id">
                     {{ friend.name }}
                     <button class="btn btn-sm btn-outline-danger" @click="$emit('remove-friend', friend.id)">Remove</button>
                 </li>
             </ul>
-            <div v-if="filteredFriends.length === 0 && friendSearch.trim()" class="card-body text-muted text-center">No friends match your search.</div>
+            <div v-if="friends.length > 0 && filteredFriends.length === 0 && friendSearch.trim()" class="card-body text-muted text-center">No friends match your search.</div>
         </div>
         <div class="card mb-4">
             <div class="card-header">Pending Friend Requests</div>
@@ -31,8 +32,8 @@
                 <p class="card-text mb-3">Your code: <span class="badge bg-light text-dark border">{{ friendCode }}</span></p>
                 <hr>
                 <h6 class="card-title">Add a Friend</h6>
-                <div class="input-group">
-                    <input type="text" class="form-control" placeholder="Enter friend code" v-model="newFriendCode" @keyup.enter="handleAdd">
+                <div class="d-grid d-sm-flex gap-2">
+                    <input type="text" class="form-control flex-grow-1" placeholder="Enter friend code" v-model="newFriendCode" @keyup.enter="handleAdd">
                     <button class="btn btn-primary" type="button" @click="handleAdd">Add</button>
                 </div>
             </div>
@@ -41,12 +42,15 @@
 </template>
 
 <script>
+import EmptyState from '../ui/EmptyState.vue';
+
 /**
  * Displays the user's friends list with search, pending friend requests,
  * and a friend code section for adding new friends.
  */
 export default {
     name: 'ProfileFriends',
+    components: { EmptyState },
     props: {
         /** Array of friend objects with {id, name}. */
         friends: {

@@ -1,9 +1,11 @@
 <template>
     <div class="text-center py-4">
-        <i :class="icon" class="mb-3" style="font-size: 2.5rem; color: var(--bs-secondary-color)"></i>
+        <i :class="icon" class="fs-1 text-secondary mb-3" aria-hidden="true"></i>
         <h5>{{ title }}</h5>
         <p class="text-muted mb-3">{{ message }}</p>
-        <slot></slot>
+        <div class="d-grid d-sm-flex justify-content-center">
+            <slot></slot>
+        </div>
     </div>
 </template>
 

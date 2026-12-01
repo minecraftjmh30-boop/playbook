@@ -20,10 +20,10 @@
         </section>
         <div v-if="overlayStatus" class="mt-3">
             <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" :data-bs-target="'#legend-' + (interactive ? '' : 'static')" aria-expanded="false">Schedule Legend <span class="caret"></span></button>
-            <div :id="'legend-' + (interactive ? '' : 'static')" class="collapse mt-2 p-2 bg-light rounded">
-                <div class="d-flex flex-wrap gap-2 small text-dark">
+            <div :id="'legend-' + (interactive ? '' : 'static')" class="collapse mt-2 p-2 bg-body-secondary rounded">
+                <div class="d-flex flex-wrap gap-2 small text-body">
                     <span class="d-flex align-items-center"><span class="badge bg-success me-1">●</span> All Free</span>
-                    <span class="d-flex align-items-center"><span class="badge bg-warning text-dark me-1">●</span> Mixed</span>
+                    <span class="d-flex align-items-center"><span class="badge text-bg-warning me-1">●</span> Mixed</span>
                     <span class="d-flex align-items-center"><span class="badge bg-danger me-1">●</span> Majority Busy</span>
                     <span class="d-flex align-items-center"><span class="badge bg-primary me-1">●</span> Planned Date</span>
                 </div>

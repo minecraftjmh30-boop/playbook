@@ -3,15 +3,17 @@
         <AppHero :gradient="gradient" :weather="weather" :loading="weatherStatus === 'loading'"></AppHero>
         <header class="mt-4">
             <div class="container">
-                <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div class="d-flex flex-column flex-lg-row justify-content-between align-items-lg-center gap-3 mb-3">
                     <h1 class="mb-0">Your Huddles</h1>
-                    <div class="d-flex align-items-center gap-2 flex-grow-1 justify-content-end">
-                        <div class="col-md-6" style="max-width: 300px;">
+                    <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center justify-content-lg-end gap-2 flex-lg-grow-1">
+                        <div class="home-toolbar__search">
                             <SearchInput v-model="searchQuery" placeholder="Search huddles…" />
                         </div>
-                        <button class="btn btn-outline-primary" @click="openJoinModal()">Join</button>
-                        <router-link to="/create-huddle" class="btn btn-primary">+ Create</router-link>
-                        <div class="form-check form-switch mb-0">
+                        <div class="d-grid d-sm-flex gap-2">
+                            <button class="btn btn-outline-primary" @click="openJoinModal()">Join</button>
+                            <router-link to="/create-huddle" class="btn btn-primary">+ Create</router-link>
+                        </div>
+                        <div class="form-check form-switch mb-0 align-self-start align-self-sm-center">
                             <input id="my-huddles-toggle" v-model="showMyHuddlesOnly" class="form-check-input" type="checkbox" role="switch">
                             <label class="form-check-label" for="my-huddles-toggle">My Huddles</label>
                         </div>
@@ -28,7 +30,7 @@
                         <HuddleCardSkeleton />
                     </div>
                     <ErrorState v-else-if="status === 'error'" key="error" :message="error" @retry="loadHuddles" />
-                    <EmptyState v-else-if="huddles.length === 0" key="empty" icon="bi bi-collection" title="Create your first Huddle" message="Start coordinating with friends by creating a huddle.">
+                    <EmptyState v-else-if="huddles.length === 0" key="empty" icon="bi bi-collection" title="Create your first Huddle" message="No huddles on the board yet. Start planning your next get-together with friends.">
                         <router-link to="/create-huddle" class="btn btn-primary">Create Huddle</router-link>
                     </EmptyState>
                     <TransitionGroup v-else name="list" tag="div" class="row huddle-list" key="content">

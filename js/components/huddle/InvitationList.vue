@@ -2,14 +2,14 @@
     <div class="card mb-4">
         <div class="card-header">Invitations</div>
         <ul class="list-group list-group-flush">
-            <li v-for="inv in invitations" :key="inv.id" class="list-group-item d-flex justify-content-between align-items-center">
+            <li v-for="inv in invitations" :key="inv.id" class="list-group-item d-flex flex-column flex-sm-row justify-content-between align-items-stretch align-items-sm-center gap-2">
                 <div>
                     <strong>{{ inv.huddleName }}</strong>
                     <p class="mb-0 small text-muted">Invited by {{ inv.invitedBy }}</p>
                 </div>
-                <div>
+                <div class="d-grid d-sm-flex gap-2">
                     <button 
-                        class="btn btn-success btn-sm me-1" 
+                        class="btn btn-success btn-sm" 
                         :disabled="busyId === inv.id"
                         @click="accept(inv)"
                     >

@@ -39,7 +39,7 @@
                                     <div class="col-md-6 mb-3"><label for="startDate" class="form-label">Time Frame Start (Optional)</label><input type="datetime-local" class="form-control" id="startDate" v-model="huddle.startDate"></div>
                                     <div class="col-md-6 mb-3"><label for="endDate" class="form-label">Time Frame End (Optional)</label><input type="datetime-local" class="form-control" :class="{'is-invalid': submitted && formErrors.timeFrame}" id="endDate" v-model="huddle.endDate" :min="huddle.startDate || undefined"><div v-if="submitted && formErrors.timeFrame" class="invalid-feedback d-block">{{ formErrors.timeFrame }}</div></div>
                                 </div>
-                                <div class="d-flex justify-content-between">
+                                <div class="d-grid d-sm-flex justify-content-sm-between gap-2">
                                     <a href="#" @click.prevent="cancel" class="btn btn-secondary">Cancel</a>
                                     <button v-if="isEditMode" type="submit" class="btn btn-warning" :disabled="saving">
                                         <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>

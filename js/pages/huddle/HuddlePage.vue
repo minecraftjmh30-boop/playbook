@@ -1,7 +1,7 @@
 <template>
     <main class="container my-4 flex-grow-1">
         <!-- Page header row -->
-        <div class="d-flex align-items-center mb-4 gap-2">
+        <div class="d-flex flex-wrap align-items-center mb-4 gap-2">
             <a class="btn btn-link text-decoration-none p-0" href="#" @click.prevent="goHome">
                 <i class="bi bi-arrow-left"></i> Back
             </a>
@@ -370,15 +370,19 @@ export default {
          * Delete a message by ID via the API.
          * @param {string} messageId
          */
-        async deleteMessage(messageId) {
-            if (!this.huddle || !messageId) return;
-            try {
-                await this.messageApi.remove(this.huddle.id, messageId);
-                this.huddle.messages.removeById(messageId);
-            } catch (err) {
-                this.toast.error('Failed to delete message.');
+        deleteMessage: withConfirm(
+            'Delete Message',
+            'Are you sure you want to delete this message?',
+            async function (messageId) {
+                if (!this.huddle || !messageId) return;
+                try {
+                    await this.messageApi.remove(this.huddle.id, messageId);
+                    this.huddle.messages.removeById(messageId);
+                } catch (err) {
+                    this.toast.error('Failed to delete message.');
+                }
             }
-        },
+        ),
 
         /**
          * Save huddle details via the API.

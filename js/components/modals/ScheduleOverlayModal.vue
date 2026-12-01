@@ -21,7 +21,7 @@
             <figcaption class="visually-hidden">
                 Availability from midnight through midnight. Exact participant statuses and hours are in the following table.
             </figcaption>
-            <table class="visually-hidden">
+            <table class="table table-sm mt-3 mb-0">
                 <caption>{{ title }} participant availability</caption>
                 <thead>
                     <tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col">Hours</th></tr>

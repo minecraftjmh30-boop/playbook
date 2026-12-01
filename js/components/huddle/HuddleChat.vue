@@ -21,7 +21,7 @@
                             <strong class="me-1">{{ displayUser(msg) }}:</strong> {{ msg.text }}
                         </span>
                         <span v-else>{{ msg.text }}</span>
-                        <button v-if="canDeleteMessage(msg)" class="btn btn-sm text-danger ms-2 p-0" @click="deleteMessage(msg.id)" title="Delete message">
+                        <button v-if="canDeleteMessage(msg)" class="btn btn-sm btn-outline-danger ms-2" type="button" @click="deleteMessage(msg.id)" aria-label="Delete message">
                             <i class="bi bi-trash"></i>
                         </button>
                     </div>
@@ -29,9 +29,9 @@
             </TransitionGroup>
         </div>
         <div class="card-footer">
-            <div class="input-group">
+            <div class="d-grid d-sm-flex gap-2">
                 <label class="visually-hidden" :for="messageInputId">Message</label>
-                <input :id="messageInputId" type="text" class="form-control" :placeholder="canPost ? 'Type a message...' : 'You cannot post messages'" v-model="newMessage" @keyup.enter="handleSend" :disabled="!canPost || sending">
+                <input :id="messageInputId" type="text" class="form-control flex-grow-1" :placeholder="canPost ? 'Type a message...' : 'You cannot post messages'" v-model="newMessage" @keyup.enter="handleSend" :disabled="!canPost || sending">
                 <button class="btn btn-primary" type="button" @click="handleSend" :disabled="!canPost || sending || !newMessage.trim()">
                     <span v-if="sending" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
                     {{ sending ? 'Sending...' : 'Send' }}

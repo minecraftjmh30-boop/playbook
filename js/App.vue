@@ -20,6 +20,7 @@ import { getTheme } from './core/utils.js';
 import { ToastKey } from './core/keys.js';
 import { auth, logout, isAdmin } from './core/auth.js';
 import { resetStore } from './core/store.js';
+import { HuddleApi } from './api/HuddleApi.js';
 import AppHeader from './components/main/AppHeader.vue';
 import AppFooter from './components/main/AppFooter.vue';
 import ToastComponent from './components/ui/Toast.vue';
@@ -66,6 +67,15 @@ export default {
          * Resets the store so the next sign-in starts with clean data.
          */
         async function handleLogout() {
+            if (route.name === 'Huddle' && typeof route.query.id === 'string' && auth.user) {
+                try {
+                    await new HuddleApi().leave(route.query.id, auth.user.id);
+                } catch {
+                    if (toast.value) {
+                        toast.value.error('Could not leave the huddle. Your membership may remain.');
+                    }
+                }
+            }
             await logout();
             resetStore();
             router.push('/login');

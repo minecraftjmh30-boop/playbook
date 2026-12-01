@@ -1,5 +1,6 @@
 <template>
     <main class="container my-4 flex-grow-1">
+        <h1 class="mb-4">My Schedule</h1>
         <!-- Loading skeleton: 7-column grid of SkeletonBlocks -->
         <Transition name="fade" mode="out-in">
             <div v-if="status === 'loading'" key="loading">
@@ -17,9 +18,9 @@
             <div v-else key="content">
                 <ScheduleTools :mode="mode" :saving="saving" @set-mode="setMode"></ScheduleTools>
                 <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
-                <section class="row justify-content-center gap-2 mt-4">
-                    <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
-                    <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" :disabled="!dirty || saving" @click="saveSchedule">
+                <section class="d-grid d-sm-flex justify-content-sm-center gap-2 mt-4">
+                    <button class="btn btn-secondary px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
+                    <button class="btn btn-primary px-4 rounded-pill" type="button" :disabled="!dirty || saving" @click="saveSchedule">
                         <span v-if="saving" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
                         Save
                     </button>
