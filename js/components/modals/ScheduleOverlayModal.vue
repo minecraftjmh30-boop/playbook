@@ -3,14 +3,38 @@
         <div v-if="details.length === 0" class="text-muted text-center">
             No schedule data available for this date.
         </div>
-        <div v-else>
-            <div v-for="(detail, index) in details" :key="index" class="mb-2 p-2 border rounded">
-                <strong>{{ detail.participant }}</strong>
-                <span :class="['badge', modeBadgeClass(detail.mode)]">{{ detail.mode || 'undetermined' }}</span>
-                <span v-if="detail.startTime" class="ms-2">{{ detail.startTime }} - {{ detail.endTime }}</span>
-                <span v-else class="ms-2 text-muted">All Day</span>
+        <figure v-else class="availability-chart mb-0">
+            <div class="d-flex flex-wrap gap-3 small mb-2" aria-hidden="true">
+                <span><span class="availability-chart__key availability-chart__key--free"></span>Free</span>
+                <span><span class="availability-chart__key availability-chart__key--busy"></span>Busy</span>
+                <span><span class="availability-chart__key availability-chart__key--other"></span>Other</span>
             </div>
-        </div>
+            <div class="availability-chart__scroll">
+                <div class="availability-chart__canvas" :style="{ height: chartHeight }">
+                    <canvas
+                        ref="availabilityChart"
+                        role="img"
+                        :aria-label="`Availability timeline for ${title}`"
+                    ></canvas>
+                </div>
+            </div>
+            <figcaption class="visually-hidden">
+                Availability from midnight through midnight. Exact participant statuses and hours are in the following table.
+            </figcaption>
+            <table class="visually-hidden">
+                <caption>{{ title }} participant availability</caption>
+                <thead>
+                    <tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col">Hours</th></tr>
+                </thead>
+                <tbody>
+                    <tr v-for="(detail, index) in details" :key="`${detail.participant}-${index}`">
+                        <th scope="row">{{ participantName(detail) }}</th>
+                        <td>{{ detail.mode || 'Undetermined' }}</td>
+                        <td>{{ availabilityLabel(detail) }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </figure>
         <template #footer>
             <button type="button" class="btn btn-secondary" @click="close">Close</button>
             <button v-if="canSelectDate" type="button" class="btn btn-primary" @click="togglePlanned">
@@ -21,7 +45,10 @@
 </template>
 
 <script>
+import { markRaw } from 'vue';
+import Chart from 'chart.js/auto';
 import BaseModal from './BaseModal.vue';
+import { availabilityRange } from '../../models/ScheduleOverlay.js';
 
 /**
  * Displays participant schedule details for a specific date.
@@ -49,25 +76,110 @@ export default {
             /** Whether the owner can toggle planned dates. */
             canSelectDate: false,
             /** Callback invoked when the owner toggles the date as planned. */
-            onTogglePlanned: null
+            onTogglePlanned: null,
+            chart: null
         };
     },
     computed: {
         /** Whether the current date is already in the planned dates list. */
         isPlanned() {
             return this.currentDateKey && this.selectedDates && this.selectedDates.includes(this.currentDateKey);
+        },
+        chartHeight() {
+            return `${Math.max(180, this.details.length * 44 + 48)}px`;
         }
     },
     emits: ['close'],
+    beforeUnmount() {
+        this.destroyChart();
+    },
     methods: {
-        /**
-         * CSS badge class for a schedule mode.
-         * @param {string} mode - 'free', 'busy', or 'off'.
-         */
-        modeBadgeClass(mode) {
-            if (mode === 'free') return 'bg-success';
-            if (mode === 'busy') return 'bg-danger';
-            return 'bg-secondary';
+        participantName(detail) {
+            return detail.name || detail.participant || 'Unknown participant';
+        },
+        formatTime(minutes) {
+            const hour = Math.floor(minutes / 60) % 24;
+            const minute = minutes % 60;
+            return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+        },
+        formatHour(minutes) {
+            const hour = Math.floor(minutes / 60) % 24;
+            return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+        },
+        availabilityLabel(detail) {
+            if (!detail.startTime || !detail.endTime) return 'All day';
+            const [start, end] = availabilityRange(detail);
+            return `${this.formatTime(start)}–${this.formatTime(end)}`;
+        },
+        modeColor(mode) {
+            const variables = {
+                free: ['--bs-success', '#198754'],
+                busy: ['--bs-danger', '#dc3545']
+            };
+            const [variable, fallback] = variables[mode] || ['--bs-secondary', '#6c757d'];
+            return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || fallback;
+        },
+        renderChart() {
+            const canvas = this.$refs.availabilityChart;
+            if (!canvas || !this.details.length) return;
+
+            this.destroyChart();
+            const textColor = getComputedStyle(document.documentElement).getPropertyValue('--bs-body-color').trim();
+            const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--bs-border-color').trim();
+            this.chart = markRaw(new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: this.details.map(detail => this.participantName(detail)),
+                    datasets: [{
+                        label: 'Availability',
+                        data: this.details.map(detail => availabilityRange(detail)),
+                        backgroundColor: this.details.map(detail => this.modeColor(detail.mode)),
+                        borderRadius: 4,
+                        barThickness: 18
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => {
+                                    const detail = this.details[context.dataIndex];
+                                    return `${detail.mode || 'Undetermined'} · ${this.availabilityLabel(detail)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            min: 0,
+                            max: 1440,
+                            ticks: {
+                                stepSize: 240,
+                                color: textColor,
+                                callback: value => this.formatHour(value)
+                            },
+                            grid: { color: gridColor }
+                        },
+                        y: {
+                            type: 'category',
+                            ticks: { color: textColor, autoSkip: false },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            }));
+        },
+        destroyChart() {
+            if (this.chart) {
+                this.chart.destroy();
+                this.chart = null;
+            }
         },
         /**
          * Display the schedule overlay dialog.
@@ -87,8 +199,10 @@ export default {
             this.canSelectDate = canSelectDate;
             this.onTogglePlanned = onTogglePlanned;
             this.show = true;
+            this.$nextTick(() => requestAnimationFrame(() => this.renderChart()));
         },
         close() {
+            this.destroyChart();
             this.show = false;
             this.onTogglePlanned = null;
         },
