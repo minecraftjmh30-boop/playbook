@@ -1,6 +1,6 @@
 <template>
     <main class="flex-grow-1">
-        <AppHero></AppHero>
+        <AppHero :gradient="gradient" :weather="weather" :loading="weatherStatus === 'loading'"></AppHero>
         <header class="mt-4">
             <div class="container">
                 <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
@@ -68,7 +68,10 @@ import { auth } from '../../core/auth.js';
 import { requireOwner, withConfirm } from '../../decorators/guards.js';
 import { HuddleApi } from '../../api/HuddleApi.js';
 import { InvitationApi } from '../../api/InvitationApi.js';
+import { WeatherApi } from '../../api/WeatherApi.js';
 import { ApiError } from '../../api/ApiError.js';
+import { getCoordinates } from '../../core/location.js';
+import { buildGradient, timeOfDay } from '../../core/gradient.js';
 import AppHero from '../../components/main/AppHero.vue';
 import HuddleCard from '../../components/huddle/HuddleCard.vue';
 import HuddleCardSkeleton from '../../components/skeleton/HuddleCardSkeleton.vue';
@@ -82,6 +85,7 @@ import ConfirmModal from '../../components/modals/ConfirmModal.vue';
 
 const huddleApi = new HuddleApi();
 const invitationApi = new InvitationApi();
+const weatherApi = new WeatherApi();
 
 /**
  * Home page showing huddle cards and pending invitations.
@@ -108,12 +112,19 @@ export default {
             searchQuery: '',
             status: 'idle',
             error: null,
+            weather: null,
+            weatherStatus: 'idle',
             // Invitations
             invitationsStatus: 'idle',
             invitationsBusyId: null
         };
     },
     computed: {
+        gradient() {
+            const time = timeOfDay(new Date(), this.weather?.sunrise, this.weather?.sunset);
+            return buildGradient({ time, weather: this.weather });
+        },
+
         huddles() {
             if (!this.currentUser) {
                 return [];
@@ -149,7 +160,24 @@ export default {
         this.loadHuddles();
         this.loadInvitations();
     },
+    mounted() {
+        this.loadWeather();
+    },
     methods: {
+        async loadWeather() {
+            if (auth.user?.settings?.useLocation !== true) return;
+
+            this.weatherStatus = 'loading';
+            try {
+                const coordinates = await getCoordinates();
+                if (coordinates) this.weather = await weatherApi.current(coordinates);
+            } catch {
+                this.weather = null;
+            } finally {
+                this.weatherStatus = 'ready';
+            }
+        },
+
         /**
          * Load huddles from the API and populate the store.
          * Shows skeleton only if the store is idle (nothing cached yet).
