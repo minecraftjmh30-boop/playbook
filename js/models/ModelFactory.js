@@ -11,6 +11,7 @@ import { Invitation } from './Invitation.js';
 import { ChatMessage } from './messages/ChatMessage.js';
 import { SystemMessage } from './messages/SystemMessage.js';
 import { Schedule } from '../collections/Schedule.js';
+import { Weather } from './Weather.js';
 
 export class ModelFactory {
     /**
@@ -60,6 +61,15 @@ export class ModelFactory {
      */
     static schedule(json) {
         return Schedule.fromApi(json);
+    }
+
+    /**
+     * Build a Weather instance from API data.
+     * @param {object} json - Weather data.
+     * @returns {Weather}
+     */
+    static weather(json) {
+        return Weather.fromApi(json);
     }
 
     /**
