@@ -1,15 +1,17 @@
 <template>
     <div class="toast-container position-fixed bottom-0 end-0 p-3">
-        <div v-for="toast in toasts" :key="toast.id"
-             class="toast show align-items-center border-0 mb-2"
-             :class="'bg-' + toast.type">
-            <div class="d-flex">
-                <div class="toast-text text-white">
-                    {{ toast.message }}
+        <TransitionGroup name="scale" tag="div">
+            <div v-for="toast in toasts" :key="toast.id"
+                 class="toast show align-items-center border-0 mb-2"
+                 :class="'bg-' + toast.type">
+                <div class="d-flex">
+                    <div class="toast-text text-white">
+                        {{ toast.message }}
+                    </div>
+                    <button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Dismiss notification" @click="hide(toast.id)"></button>
                 </div>
-                <button type="button" class="btn-close btn-close-white me-2 m-auto" aria-label="Dismiss notification" @click="hide(toast.id)"></button>
             </div>
-        </div>
+        </TransitionGroup>
         <div class="visually-hidden" role="status" aria-live="polite" aria-atomic="true">
             <span :key="politeAnnouncement.id">{{ politeAnnouncement.message }}</span>
         </div>

@@ -3,7 +3,11 @@
     <div class="d-flex flex-column min-vh-100 bg-body text-body" :data-bs-theme="theme">
         <ToastComponent ref="toast" />
         <AppHeader :user="auth.user" :is-admin="isAdmin" @logout="handleLogout" @open-join="showJoinModal = true" />
-        <router-view />
+        <router-view v-slot="{ Component }">
+            <Transition name="fade" mode="out-in">
+                <component :is="Component" />
+            </Transition>
+        </router-view>
         <AppFooter />
         <JoinHuddleModal :show="showJoinModal" v-model="joinCode" @close="showJoinModal = false" @join="handleJoin" />
     </div>

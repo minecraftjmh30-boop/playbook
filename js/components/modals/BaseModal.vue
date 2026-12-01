@@ -1,28 +1,32 @@
 <template>
-    <dialog
-        ref="dialog"
-        class="modal fade show"
-        :aria-labelledby="title ? titleId : null"
-        :aria-label="title ? null : 'Dialog'"
-        aria-modal="true"
-        @click="handleDialogClick"
-        @close="handleDialogClose"
-    >
-        <div class="modal-dialog" :class="dialogClass">
-            <div class="modal-content">
-                <div class="modal-header">
-                    <h5 :id="titleId" class="modal-title">{{ title }}</h5>
-                    <button type="button" class="btn-close" aria-label="Close dialog" @click="close"></button>
-                </div>
-                <div class="modal-body">
-                    <slot></slot>
-                </div>
-                <div v-if="$slots.footer" class="modal-footer">
-                    <slot name="footer"></slot>
+    <Transition name="scale">
+        <dialog
+            v-if="show"
+            ref="dialog"
+            class="modal"
+            :aria-labelledby="title ? titleId : null"
+            :aria-label="title ? null : 'Dialog'"
+            aria-modal="true"
+            @click="handleDialogClick"
+            @cancel.prevent="close"
+            @close="handleDialogClose"
+        >
+            <div class="modal-dialog" :class="dialogClass">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 :id="titleId" class="modal-title">{{ title }}</h5>
+                        <button type="button" class="btn-close" aria-label="Close dialog" @click="close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <slot></slot>
+                    </div>
+                    <div v-if="$slots.footer" class="modal-footer">
+                        <slot name="footer"></slot>
+                    </div>
                 </div>
             </div>
-        </div>
-    </dialog>
+        </dialog>
+    </Transition>
 </template>
 
 <script>
@@ -59,8 +63,10 @@ export default {
     watch: {
         show: {
             immediate: true,
-            handler() {
-                this.$nextTick(() => this.syncDialog(this.show));
+            handler(show) {
+                if (show) {
+                    this.$nextTick(() => this.syncDialog(this.show));
+                }
             }
         }
     },

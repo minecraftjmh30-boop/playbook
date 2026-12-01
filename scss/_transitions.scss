@@ -1,0 +1,93 @@
+$transition-duration-fast: 150ms;
+$transition-duration-normal: 200ms;
+$transition-duration-slow: 250ms;
+
+.fade-enter-active,
+.fade-leave-active {
+    transition: opacity $transition-duration-fast ease;
+}
+
+.fade-enter-from,
+.fade-leave-to {
+    opacity: 0;
+}
+
+.slide-up-enter-active,
+.slide-up-leave-active {
+    transition: opacity $transition-duration-normal ease, transform $transition-duration-normal ease;
+}
+
+.slide-up-enter-from,
+.slide-up-leave-to {
+    opacity: 0;
+    transform: translateY(0.75rem);
+}
+
+.scale-enter-active,
+.scale-leave-active {
+    transition: opacity $transition-duration-normal ease, transform $transition-duration-normal ease;
+}
+
+.scale-enter-from,
+.scale-leave-to {
+    opacity: 0;
+    transform: scale(0.95);
+}
+
+.list-enter-active,
+.list-leave-active {
+    transition: opacity $transition-duration-normal ease, transform $transition-duration-normal ease;
+}
+
+.list-move {
+    transition: transform $transition-duration-normal ease;
+}
+
+.list-enter-from,
+.list-leave-to {
+    opacity: 0;
+    transform: translateY(0.5rem);
+}
+
+.list-leave-active {
+    position: absolute;
+}
+
+.huddle-list {
+    position: relative;
+}
+
+.planned-dates-card--celebrating {
+    animation: planned-date-celebration $transition-duration-slow ease-out;
+}
+
+@keyframes planned-date-celebration {
+    50% {
+        box-shadow: 0 0 0 0.45rem rgba($primary, 0.18);
+        transform: scale(1.015);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .fade-enter-active,
+    .fade-leave-active,
+    .fade-enter-from,
+    .fade-leave-to,
+    .slide-up-enter-active,
+    .slide-up-leave-active,
+    .slide-up-enter-from,
+    .slide-up-leave-to,
+    .scale-enter-active,
+    .scale-leave-active,
+    .scale-enter-from,
+    .scale-leave-to,
+    .list-enter-active,
+    .list-leave-active,
+    .list-move,
+    .list-enter-from,
+    .list-leave-to,
+    .planned-dates-card--celebrating {
+        transition: none !important;
+        animation: none !important;
+    }
+}

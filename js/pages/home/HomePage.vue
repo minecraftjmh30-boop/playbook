@@ -11,9 +11,10 @@
                         </div>
                         <button class="btn btn-outline-primary" @click="openJoinModal()">Join</button>
                         <router-link to="/create-huddle" class="btn btn-primary">+ Create</router-link>
-                        <button class="btn btn-sm" :class="showMyHuddlesOnly ? 'btn-primary' : 'btn-secondary'" @click="toggleMyHuddles()">
-                            {{ showMyHuddlesOnly ? 'All Huddles' : 'My Huddles Only' }}
-                        </button>
+                        <div class="form-check form-switch mb-0">
+                            <input id="my-huddles-toggle" v-model="showMyHuddlesOnly" class="form-check-input" type="checkbox" role="switch">
+                            <label class="form-check-label" for="my-huddles-toggle">My Huddles</label>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -30,9 +31,9 @@
                     <EmptyState v-else-if="huddles.length === 0" key="empty" icon="bi bi-collection" title="Create your first Huddle" message="Start coordinating with friends by creating a huddle.">
                         <router-link to="/create-huddle" class="btn btn-primary">Create Huddle</router-link>
                     </EmptyState>
-                    <div v-else key="content" class="row">
+                    <TransitionGroup v-else name="list" tag="div" class="row huddle-list" key="content">
                         <HuddleCard v-for="huddle in huddles" :key="huddle.id" :huddle="huddle" :current-user="currentUser" @edit="editHuddle" @delete="deleteHuddle" @leave="leaveHuddle"></HuddleCard>
-                    </div>
+                    </TransitionGroup>
                 </Transition>
             </div>
         </section>
@@ -243,10 +244,6 @@ export default {
                 }
             });
         },
-        toggleMyHuddles() {
-            this.showMyHuddlesOnly = !this.showMyHuddlesOnly;
-        },
-
         /**
          * Load pending invitations from the API and populate the store.
          */

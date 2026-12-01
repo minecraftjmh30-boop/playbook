@@ -7,49 +7,51 @@
             <div class="col-md-6">
                 <div class="card shadow">
                     <div class="card-body">
-                        <div v-if="status === 'loading'" class="mb-4">
-                            <SkeletonBlock shape="text" width="60%" height="1.25rem" class="mb-3" />
-                            <SkeletonBlock shape="text" width="100%" height="1rem" class="mb-3" />
-                            <SkeletonBlock shape="text" width="80%" height="1rem" class="mb-3" />
-                            <SkeletonBlock shape="text" width="100%" height="3rem" class="mb-3" />
-                            <SkeletonBlock shape="text" width="70%" height="1rem" class="mb-3" />
-                            <div class="row">
-                                <div class="col-md-6 mb-3"><SkeletonBlock shape="text" width="100%" height="2.4rem" /></div>
-                                <div class="col-md-6 mb-3"><SkeletonBlock shape="text" width="100%" height="2.4rem" /></div>
+                        <Transition name="fade" mode="out-in">
+                            <div v-if="status === 'loading'" key="loading" class="mb-4">
+                                <SkeletonBlock shape="text" width="60%" height="1.25rem" class="mb-3" />
+                                <SkeletonBlock shape="text" width="100%" height="1rem" class="mb-3" />
+                                <SkeletonBlock shape="text" width="80%" height="1rem" class="mb-3" />
+                                <SkeletonBlock shape="text" width="100%" height="3rem" class="mb-3" />
+                                <SkeletonBlock shape="text" width="70%" height="1rem" class="mb-3" />
+                                <div class="row">
+                                    <div class="col-md-6 mb-3"><SkeletonBlock shape="text" width="100%" height="2.4rem" /></div>
+                                    <div class="col-md-6 mb-3"><SkeletonBlock shape="text" width="100%" height="2.4rem" /></div>
+                                </div>
                             </div>
-                        </div>
-                        <form v-else @submit.prevent="handleSubmit" novalidate>
-                            <div class="mb-3">
-                                <label for="name" class="form-label">Huddle Name</label>
-                                <input type="text" class="form-control" :class="{'is-invalid': submitted && formErrors.name, 'is-valid': submitted && !formErrors.name && huddle.name}" id="name" v-model="huddle.name" required minlength="3" placeholder="Enter huddle name">
-                                <div class="invalid-feedback">{{ formErrors.name }}</div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="description" class="form-label">Description</label>
-                                <textarea class="form-control" :class="{'is-invalid': submitted && formErrors.description, 'is-valid': submitted && !formErrors.description && huddle.description}" id="description" rows="3" v-model="huddle.description" required placeholder="Enter huddle description"></textarea>
-                                <div class="invalid-feedback">{{ formErrors.description }}</div>
-                            </div>
-                            <div class="mb-3">
-                                <label for="location" class="form-label">Location</label>
-                                <input type="text" class="form-control" :class="{'is-invalid': submitted && formErrors.location, 'is-valid': submitted && !formErrors.location && huddle.location}" id="location" v-model="huddle.location" required placeholder="Enter location">
-                                <div class="invalid-feedback">{{ formErrors.location }}</div>
-                            </div>
-                            <div class="row">
-                                <div class="col-md-6 mb-3"><label for="startDate" class="form-label">Time Frame Start (Optional)</label><input type="datetime-local" class="form-control" id="startDate" v-model="huddle.startDate"></div>
-                                <div class="col-md-6 mb-3"><label for="endDate" class="form-label">Time Frame End (Optional)</label><input type="datetime-local" class="form-control" :class="{'is-invalid': submitted && formErrors.timeFrame}" id="endDate" v-model="huddle.endDate" :min="huddle.startDate || undefined"><div v-if="submitted && formErrors.timeFrame" class="invalid-feedback d-block">{{ formErrors.timeFrame }}</div></div>
-                            </div>
-                            <div class="d-flex justify-content-between">
-                                <a href="#" @click.prevent="cancel" class="btn btn-secondary">Cancel</a>
-                                <button v-if="isEditMode" type="submit" class="btn btn-warning" :disabled="saving">
-                                    <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
-                                    Update Huddle
-                                </button>
-                                <button v-else type="submit" class="btn btn-success" :disabled="saving">
-                                    <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
-                                    Create Huddle
-                                </button>
-                            </div>
-                        </form>
+                            <form v-else key="content" @submit.prevent="handleSubmit" novalidate>
+                                <div class="mb-3">
+                                    <label for="name" class="form-label">Huddle Name</label>
+                                    <input type="text" class="form-control" :class="{'is-invalid': submitted && formErrors.name, 'is-valid': submitted && !formErrors.name && huddle.name}" id="name" v-model="huddle.name" required minlength="3" placeholder="Enter huddle name">
+                                    <div class="invalid-feedback">{{ formErrors.name }}</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="description" class="form-label">Description</label>
+                                    <textarea class="form-control" :class="{'is-invalid': submitted && formErrors.description, 'is-valid': submitted && !formErrors.description && huddle.description}" id="description" rows="3" v-model="huddle.description" required placeholder="Enter huddle description"></textarea>
+                                    <div class="invalid-feedback">{{ formErrors.description }}</div>
+                                </div>
+                                <div class="mb-3">
+                                    <label for="location" class="form-label">Location</label>
+                                    <input type="text" class="form-control" :class="{'is-invalid': submitted && formErrors.location, 'is-valid': submitted && !formErrors.location && huddle.location}" id="location" v-model="huddle.location" required placeholder="Enter location">
+                                    <div class="invalid-feedback">{{ formErrors.location }}</div>
+                                </div>
+                                <div class="row">
+                                    <div class="col-md-6 mb-3"><label for="startDate" class="form-label">Time Frame Start (Optional)</label><input type="datetime-local" class="form-control" id="startDate" v-model="huddle.startDate"></div>
+                                    <div class="col-md-6 mb-3"><label for="endDate" class="form-label">Time Frame End (Optional)</label><input type="datetime-local" class="form-control" :class="{'is-invalid': submitted && formErrors.timeFrame}" id="endDate" v-model="huddle.endDate" :min="huddle.startDate || undefined"><div v-if="submitted && formErrors.timeFrame" class="invalid-feedback d-block">{{ formErrors.timeFrame }}</div></div>
+                                </div>
+                                <div class="d-flex justify-content-between">
+                                    <a href="#" @click.prevent="cancel" class="btn btn-secondary">Cancel</a>
+                                    <button v-if="isEditMode" type="submit" class="btn btn-warning" :disabled="saving">
+                                        <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+                                        Update Huddle
+                                    </button>
+                                    <button v-else type="submit" class="btn btn-success" :disabled="saving">
+                                        <span v-if="saving" class="spinner-border spinner-border-sm me-1"></span>
+                                        Create Huddle
+                                    </button>
+                                </div>
+                            </form>
+                        </Transition>
                     </div>
                 </div>
             </div>

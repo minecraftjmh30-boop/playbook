@@ -1,31 +1,33 @@
 <template>
     <main class="container my-4 flex-grow-1">
         <!-- Loading skeleton: 7-column grid of SkeletonBlocks -->
-        <template v-if="status === 'loading'">
-            <div class="row mb-4">
-                <div v-for="i in 7" :key="i" class="col">
-                    <SkeletonBlock width="100%" height="2rem" shape="rect" class="mb-2" />
+        <Transition name="fade" mode="out-in">
+            <div v-if="status === 'loading'" key="loading">
+                <div class="row mb-4">
+                    <div v-for="i in 7" :key="i" class="col">
+                        <SkeletonBlock width="100%" height="2rem" shape="rect" class="mb-2" />
+                    </div>
+                </div>
+                <div class="row">
+                    <div v-for="i in 28" :key="i" class="col">
+                        <SkeletonBlock width="100%" height="3rem" shape="rect" class="mb-2" />
+                    </div>
                 </div>
             </div>
-            <div class="row">
-                <div v-for="i in 28" :key="i" class="col">
-                    <SkeletonBlock width="100%" height="3rem" shape="rect" class="mb-2" />
-                </div>
+            <div v-else key="content">
+                <ScheduleTools :mode="mode" :saving="saving" @set-mode="setMode"></ScheduleTools>
+                <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
+                <section class="row justify-content-center gap-2 mt-4">
+                    <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
+                    <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" :disabled="!dirty || saving" @click="saveSchedule">
+                        <span v-if="saving" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+                        Save
+                    </button>
+                </section>
             </div>
-        </template>
-        <template v-else>
-            <ScheduleTools :mode="mode" :saving="saving" @set-mode="setMode"></ScheduleTools>
-            <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="true" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
-            <section class="row justify-content-center gap-2 mt-4">
-                <button class="btn btn-secondary col-auto px-4 rounded-pill" type="button" @click="resetSchedule">Reset</button>
-                <button class="btn btn-primary col-auto px-4 rounded-pill" type="button" :disabled="!dirty || saving" @click="saveSchedule">
-                    <span v-if="saving" class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
-                    Save
-                </button>
-            </section>
-        </template>
+        </Transition>
+        <TimeRangeModal :show="showTimeModal" :modal-data="modalData" @close="closeModal" @save="saveTime"></TimeRangeModal>
     </main>
-    <TimeRangeModal :show="showTimeModal" :modal-data="modalData" @close="closeModal" @save="saveTime"></TimeRangeModal>
 </template>
 
 <script>

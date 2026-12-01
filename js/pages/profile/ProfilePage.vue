@@ -39,8 +39,8 @@
                 </section>
             </div>
         </div>
+        <ConfirmModal ref="confirm" />
     </main>
-    <ConfirmModal ref="confirm" />
 </template>
 
 <script>

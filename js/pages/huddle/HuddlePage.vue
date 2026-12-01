@@ -14,8 +14,8 @@
         </div>
 
         <!-- Standard view block: skeletons → error → content -->
-        <template v-if="status === 'loading'">
-            <div class="row">
+        <Transition name="fade" mode="out-in">
+            <div v-if="status === 'loading'" key="loading" class="row">
                 <div class="col-lg-7">
                     <!-- Details card skeleton -->
                     <div class="card mb-4">
@@ -35,18 +35,14 @@
                     <ListSkeleton :rows="3" />
                 </div>
             </div>
-        </template>
-        <template v-else-if="status === 'error'">
-            <div class="text-center py-5">
+            <div v-else-if="status === 'error'" key="error" class="text-center py-5">
                 <ErrorState title="Huddle Not Found" message="This huddle isn't available." @retry="loadHuddle">
                     <template #action>
                         <a class="btn btn-outline-primary me-2" href="#" @click.prevent="goHome">Go Home</a>
                     </template>
                 </ErrorState>
             </div>
-        </template>
-        <template v-else-if="huddle">
-            <div class="row">
+            <div v-else-if="huddle" key="content" class="row">
                 <!-- Left column: Details, schedule, planned dates -->
                 <div class="col-lg-7">
                     <HuddleDetails :huddle="huddle" :current-user="currentUser" @save="saveDetails" />
@@ -62,7 +58,7 @@
                     </div>
 
                     <!-- Planned dates -->
-                    <div v-if="huddle.selectedDates && huddle.selectedDates.length > 0" class="card mb-4">
+                    <div v-if="huddle.selectedDates && huddle.selectedDates.length > 0" :key="plannedDatesCelebrationKey" class="card mb-4" :class="{ 'planned-dates-card--celebrating': plannedDatesCelebrationKey > 0 }">
                         <div class="card-header">Planned Dates</div>
                         <ul class="list-group list-group-flush">
                             <li v-for="date in huddle.selectedDates" :key="date" class="list-group-item">{{ formatDate(date) }}</li>
@@ -105,11 +101,11 @@
                     />
                 </div>
             </div>
-        </template>
+        </Transition>
+        <ScheduleOverlayModal ref="scheduleOverlay" />
+        <InviteFriendsModal ref="inviteFriends" />
+        <ConfirmModal ref="confirm" />
     </main>
-    <ScheduleOverlayModal ref="scheduleOverlay" />
-    <InviteFriendsModal ref="inviteFriends" />
-    <ConfirmModal ref="confirm" />
 </template>
 
 <script>
@@ -179,6 +175,7 @@ export default {
             today: new Date(),
             currentMonthView: new Date(),
             schedulesByUser: {},
+            plannedDatesCelebrationKey: 0,
 
             // API instances
             huddleApi: new HuddleApi(),
@@ -256,6 +253,7 @@ export default {
 
             const idParam = this.route.query.id;
             const codeParam = this.route.query.code;
+            this.plannedDatesCelebrationKey = 0;
 
             try {
                 let huddle;
@@ -423,6 +421,9 @@ export default {
                     const updated = await this.huddleApi.update(this.huddle);
                     store.huddles.upsert(updated);
                     this.huddle = updated;
+                    if (isNowPlanned) {
+                        this.plannedDatesCelebrationKey++;
+                    }
                     // Reload messages so the system message appears
                     await this.loadMessages();
                     if (isNowPlanned) {

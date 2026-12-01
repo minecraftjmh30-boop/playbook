@@ -13,18 +13,20 @@
             <div v-else-if="messages.length === 0" class="text-muted text-center py-4">
                 No messages yet. Start the conversation!
             </div>
-            <div v-else v-for="msg in messages" :key="msg.id" class="mb-2">
-                <div v-if="msg.time !== getMessageBefore(msg)?.time" class="text-muted small mb-1">{{ msg.time }}</div>
-                <div :class="{'text-muted fst-italic': msg.isSystem}">
-                    <span v-if="!msg.isSystem">
-                        <strong class="me-1">{{ displayUser(msg) }}:</strong> {{ msg.text }}
-                    </span>
-                    <span v-else>{{ msg.text }}</span>
-                    <button v-if="canDeleteMessage(msg)" class="btn btn-sm text-danger ms-2 p-0" @click="deleteMessage(msg.id)" title="Delete message">
-                        <i class="bi bi-trash"></i>
-                    </button>
+            <TransitionGroup v-else name="slide-up" tag="div">
+                <div v-for="msg in messages" :key="msg.id" class="mb-2">
+                    <div v-if="msg.time !== getMessageBefore(msg)?.time" class="text-muted small mb-1">{{ msg.time }}</div>
+                    <div :class="{'text-muted fst-italic': msg.isSystem}">
+                        <span v-if="!msg.isSystem">
+                            <strong class="me-1">{{ displayUser(msg) }}:</strong> {{ msg.text }}
+                        </span>
+                        <span v-else>{{ msg.text }}</span>
+                        <button v-if="canDeleteMessage(msg)" class="btn btn-sm text-danger ms-2 p-0" @click="deleteMessage(msg.id)" title="Delete message">
+                            <i class="bi bi-trash"></i>
+                        </button>
+                    </div>
                 </div>
-            </div>
+            </TransitionGroup>
         </div>
         <div class="card-footer">
             <div class="input-group">
