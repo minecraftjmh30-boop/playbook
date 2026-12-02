@@ -54,6 +54,20 @@
                         </div>
                         <div class="card-body">
                             <ScheduleCalendar :month-info="calendar.info" :displayed-days="calendar.days" :is-current-month="calendar.isCurrentMonth" :interactive="false" :overlay-status="getOverlayStatus" :selected-dates="huddle.selectedDates || []" @change-month="changeMonth" @day-click="handleDayClick"></ScheduleCalendar>
+                            <div class="form-check mt-3">
+                                <input
+                                    id="share-huddle-schedule"
+                                    class="form-check-input"
+                                    type="checkbox"
+                                    :checked="shareMySchedule"
+                                    :disabled="savingScheduleShare || !scheduleSharingLoaded"
+                                    @change="setScheduleSharing"
+                                >
+                                <label class="form-check-label" for="share-huddle-schedule">
+                                    Share my schedule with this huddle
+                                </label>
+                                <div class="form-text">Only members of this huddle can view your availability.</div>
+                            </div>
                         </div>
                     </div>
 
@@ -175,6 +189,9 @@ export default {
             today: new Date(),
             currentMonthView: new Date(),
             schedulesByUser: {},
+            shareMySchedule: false,
+            scheduleSharingLoaded: false,
+            savingScheduleShare: false,
             plannedDatesCelebrationKey: 0,
 
             // API instances
@@ -249,6 +266,9 @@ export default {
             this.status = 'loading';
             this.messagesStatus = 'loading';
             this.huddle = null;
+            this.schedulesByUser = {};
+            this.shareMySchedule = false;
+            this.scheduleSharingLoaded = false;
             this.stopMessageSubscription();
 
             const idParam = this.route.query.id;
@@ -537,12 +557,41 @@ export default {
         async loadSchedules() {
             if (!this.huddle) return;
             try {
-                this.schedulesByUser = await this.scheduleApi.forHuddle(this.huddle.id);
+                const [schedules, isShared] = await Promise.all([
+                    this.scheduleApi.forHuddle(this.huddle.id),
+                    this.scheduleApi.isSharedWithHuddle(this.huddle.id)
+                ]);
+                this.schedulesByUser = schedules;
+                this.shareMySchedule = isShared;
             } catch (err) {
                 // Silently fail — overlay will just be empty
                 if (err instanceof ApiError && err.status !== 403 && err.status !== 404) {
                     this.toast.error('Failed to load schedules.');
                 }
+            } finally {
+                this.scheduleSharingLoaded = true;
+            }
+        },
+
+        /**
+         * Update whether this huddle may view the current user's schedule.
+         * @param {Event} event
+         */
+        async setScheduleSharing(event) {
+            if (!this.huddle || this.savingScheduleShare) return;
+            const enabled = event.target.checked;
+            this.savingScheduleShare = true;
+            try {
+                await this.scheduleApi.shareWithHuddle(this.huddle.id, enabled);
+                this.shareMySchedule = enabled;
+                this.toast.success(enabled
+                    ? 'Your schedule is shared with this huddle.'
+                    : 'Your schedule is no longer shared with this huddle.');
+            } catch (err) {
+                event.target.checked = this.shareMySchedule;
+                this.toast.error('Failed to update schedule sharing.');
+            } finally {
+                this.savingScheduleShare = false;
             }
         },
 

@@ -15,6 +15,13 @@ service cloud.firestore {
       return signedIn() && exists(/databases/$(database)/documents/users/$(request.auth.uid));
     }
 
+    function huddleMember(huddleId, uid) {
+      let huddlePath = /databases/$(database)/documents/huddles/$(huddleId);
+      return active()
+        && exists(huddlePath)
+        && uid in get(huddlePath).data.members;
+    }
+
     // User is an admin (role field in users document)
     function isAdmin() {
       return signedIn() &&
@@ -71,11 +78,12 @@ service cloud.firestore {
 
       // Update: owner may change username and settings; admin may change role and disabled
       allow update: if signedIn() && (
-        (request.auth.uid == uid && (
-          request.resource.data.size() == get(/databases/$(database)/documents/users/$(uid)).data.size()
-          || request.resource.data.diff(get(/databases/$(database)/documents/users/$(uid)).data).fieldMask()
-            == ['username', 'settings']
-        ))
+        (request.auth.uid == uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['username', 'settings'])
+          && request.resource.data.username is string
+          && request.resource.data.username.size() >= 3
+          && request.resource.data.username.size() <= 24
+          && request.resource.data.settings is map)
         || isAdmin()
       );
 
@@ -286,8 +294,8 @@ service cloud.firestore {
     // ── schedules/{uid} ──────────────────────────────────────
 
     match /schedules/{uid} {
-      // Read: owner, or any active user by direct get (no list)
-      allow get: if active() && (request.auth.uid == uid || true);
+      // Read: owner only
+      allow get: if active() && request.auth.uid == uid;
       allow list: if false;
 
       // Create: owner only
@@ -301,6 +309,24 @@ service cloud.firestore {
       // Delete: owner or admin
       allow delete: if signedIn()
         && (request.auth.uid == uid || isAdmin());
+
+      // Shared copies are explicitly created per huddle by the schedule owner.
+      match /shares/{huddleId} {
+        allow get: if active()
+          && (request.auth.uid == uid
+            || (huddleMember(huddleId, request.auth.uid) && huddleMember(huddleId, uid)));
+        allow list: if active() && request.auth.uid == uid;
+
+        allow create: if request.auth.uid == uid
+          && huddleMember(huddleId, uid)
+          && request.resource.data.keys().hasOnly(['entries'])
+          && request.resource.data.entries is list;
+        allow update: if active()
+          && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['entries'])
+          && request.resource.data.entries is list;
+        allow delete: if active() && request.auth.uid == uid;
+      }
     }
 
   }
