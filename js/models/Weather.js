@@ -47,6 +47,11 @@ export class Weather {
         return `${Math.round(this.temperature)}°C`;
     }
 
+    /** @returns {string} Rounded Fahrenheit temperature. */
+    get fahrenheitTemperatureLabel() {
+        return `${Math.round((this.temperature * 9) / 5 + 32)}°F`;
+    }
+
     /**
      * Build a Weather instance from API data.
      * @param {object} data

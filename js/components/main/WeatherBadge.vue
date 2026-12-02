@@ -6,7 +6,7 @@
     <div v-else-if="weather" class="d-flex align-items-center gap-2" :class="`text-${tone}`">
         <i :class="weather.icon" aria-hidden="true"></i>
         <div>
-            <div class="fs-5">{{ weather.temperatureLabel }}</div>
+            <button type="button" class="btn btn-link p-0 fs-5 lh-1 text-reset" :aria-label="`Current temperature ${temperatureLabel}. Switch temperature units`" :aria-pressed="isFahrenheit" @click="toggleTemperatureUnit">{{ temperatureLabel }}</button>
             <div>{{ weather.label }}</div>
         </div>
     </div>
@@ -28,6 +28,19 @@ export default {
             type: String,
             default: 'light',
             validator: value => ['light', 'dark'].includes(value)
+        }
+    },
+    data() {
+        return { isFahrenheit: false };
+    },
+    computed: {
+        temperatureLabel() {
+            return this.isFahrenheit ? this.weather.fahrenheitTemperatureLabel : this.weather.temperatureLabel;
+        }
+    },
+    methods: {
+        toggleTemperatureUnit() {
+            this.isFahrenheit = !this.isFahrenheit;
         }
     }
 };

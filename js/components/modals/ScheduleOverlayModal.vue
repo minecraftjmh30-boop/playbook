@@ -1,15 +1,15 @@
 <template>
-    <BaseModal :show="show" :title="title" @close="close">
+    <BaseModal :show="show" :title="title" dialog-class="modal-xl" @close="close">
         <div v-if="details.length === 0" class="text-muted text-center">
             No schedule data available for this date.
         </div>
         <figure v-else class="availability-chart mb-0">
-            <div class="d-flex flex-wrap gap-3 small mb-2" aria-hidden="true">
+            <div class="availability-chart__legend d-flex flex-wrap gap-3 mb-3" aria-hidden="true">
                 <span><span class="availability-chart__key availability-chart__key--free"></span>Free</span>
                 <span><span class="availability-chart__key availability-chart__key--busy"></span>Busy</span>
                 <span><span class="availability-chart__key availability-chart__key--other"></span>Other</span>
             </div>
-            <div class="availability-chart__scroll">
+            <div class="availability-chart__scroll" role="region" tabindex="0" :aria-label="`Scrollable availability chart for ${title}`">
                 <div class="availability-chart__canvas" :style="{ height: chartHeight }">
                     <canvas
                         ref="availabilityChart"
@@ -21,19 +21,21 @@
             <figcaption class="visually-hidden">
                 Availability from midnight through midnight. Exact participant statuses and hours are in the following table.
             </figcaption>
-            <table class="table table-sm mt-3 mb-0">
-                <caption>{{ title }} participant availability</caption>
-                <thead>
-                    <tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col">Hours</th></tr>
-                </thead>
-                <tbody>
-                    <tr v-for="(detail, index) in details" :key="`${detail.participant}-${index}`">
-                        <th scope="row">{{ participantName(detail) }}</th>
-                        <td>{{ detail.mode || 'Undetermined' }}</td>
-                        <td>{{ availabilityLabel(detail) }}</td>
-                    </tr>
-                </tbody>
-            </table>
+            <div class="table-responsive mt-3" role="region" tabindex="0" :aria-label="`${title} participant availability`">
+                <table class="table align-middle mb-0">
+                    <caption>{{ title }} participant availability</caption>
+                    <thead>
+                        <tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col">Hours</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(detail, index) in details" :key="`${detail.participant}-${index}`">
+                            <th scope="row">{{ participantName(detail) }}</th>
+                            <td>{{ detail.mode || 'Undetermined' }}</td>
+                            <td>{{ availabilityLabel(detail) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
         </figure>
         <template #footer>
             <button type="button" class="btn btn-secondary" @click="close">Close</button>
@@ -86,7 +88,7 @@ export default {
             return this.currentDateKey && this.selectedDates && this.selectedDates.includes(this.currentDateKey);
         },
         chartHeight() {
-            return `${Math.max(180, this.details.length * 44 + 48)}px`;
+            return `${Math.max(208, this.details.length * 52 + 56)}px`;
         }
     },
     emits: ['close'],
@@ -135,7 +137,7 @@ export default {
                         data: this.details.map(detail => availabilityRange(detail)),
                         backgroundColor: this.details.map(detail => this.modeColor(detail.mode)),
                         borderRadius: 4,
-                        barThickness: 18
+                        barThickness: 22
                     }]
                 },
                 options: {
@@ -162,13 +164,15 @@ export default {
                             ticks: {
                                 stepSize: 240,
                                 color: textColor,
+                                font: { size: 14 },
+                                padding: 8,
                                 callback: value => this.formatHour(value)
                             },
                             grid: { color: gridColor }
                         },
                         y: {
                             type: 'category',
-                            ticks: { color: textColor, autoSkip: false },
+                            ticks: { color: textColor, autoSkip: false, font: { size: 14 } },
                             grid: { display: false }
                         }
                     }
@@ -216,3 +220,34 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.availability-chart__scroll {
+    overflow-x: auto;
+}
+
+.availability-chart__canvas {
+    min-width: 40rem;
+}
+
+.availability-chart__key {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-inline-end: 0.35rem;
+    border-radius: 0.2rem;
+    vertical-align: -0.05rem;
+}
+
+.availability-chart__key--free {
+    background-color: var(--bs-success);
+}
+
+.availability-chart__key--busy {
+    background-color: var(--bs-danger);
+}
+
+.availability-chart__key--other {
+    background-color: var(--bs-secondary);
+}
+</style>
