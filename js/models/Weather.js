@@ -1,5 +1,9 @@
 import { weatherCategory } from '../core/gradient.js';
 
+export function isFahrenheitLocale(locale = globalThis.navigator?.language) {
+    return Boolean(locale) && new Intl.Locale(locale).region === 'US';
+}
+
 const WEATHER_DETAILS = {
     clear: { label: 'Clear', icon: 'bi bi-sun' },
     cloudy: { label: 'Cloudy', icon: 'bi bi-cloud' },

@@ -14,6 +14,7 @@
 
 <script>
 import SkeletonBlock from '../skeleton/SkeletonBlock.vue';
+import { isFahrenheitLocale } from '../../models/Weather.js';
 
 /**
  * Compact current-weather summary for the Home Hero.
@@ -31,7 +32,7 @@ export default {
         }
     },
     data() {
-        return { isFahrenheit: false };
+        return { isFahrenheit: isFahrenheitLocale() };
     },
     computed: {
         temperatureLabel() {

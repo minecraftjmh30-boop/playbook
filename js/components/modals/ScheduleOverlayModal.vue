@@ -106,7 +106,7 @@ export default {
         },
         formatHour(minutes) {
             const hour = Math.floor(minutes / 60) % 24;
-            return `${hour % 12 || 12} ${hour < 12 ? 'AM' : 'PM'}`;
+            return `${hour % 12 || 12}${hour < 12 ? 'am' : 'pm'}`;
         },
         availabilityLabel(detail) {
             if (!detail.startTime || !detail.endTime) return 'All day';
@@ -126,8 +126,9 @@ export default {
             if (!canvas || !this.details.length) return;
 
             this.destroyChart();
-            const textColor = getComputedStyle(document.documentElement).getPropertyValue('--bs-body-color').trim();
-            const gridColor = getComputedStyle(document.documentElement).getPropertyValue('--bs-border-color').trim();
+            const chartStyles = getComputedStyle(canvas);
+            const textColor = chartStyles.getPropertyValue('--bs-body-color').trim() || chartStyles.color;
+            const gridColor = chartStyles.getPropertyValue('--bs-border-color').trim() || chartStyles.color;
             this.chart = markRaw(new Chart(canvas, {
                 type: 'bar',
                 data: {
@@ -159,10 +160,12 @@ export default {
                     scales: {
                         x: {
                             type: 'linear',
+                            position: 'top',
                             min: 0,
                             max: 1440,
                             ticks: {
                                 stepSize: 240,
+                                autoSkip: false,
                                 color: textColor,
                                 font: { size: 14 },
                                 padding: 8,
