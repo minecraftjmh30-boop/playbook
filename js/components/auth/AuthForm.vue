@@ -11,6 +11,7 @@
                             <span v-if="loading" class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
                             {{ submitLabel }}
                         </button>
+                        <slot name="provider"></slot>
                     </form>
                     <div class="text-center">
                         <slot name="footer"></slot>

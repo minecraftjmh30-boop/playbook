@@ -8,9 +8,12 @@
 import { BaseApi } from './BaseApi.js';
 import { ModelFactory } from '../models/ModelFactory.js';
 import { auth } from '../core/firebase.js';
+import { googleUsername } from './GoogleUsername.js';
 import {
     createUserWithEmailAndPassword,
+    GoogleAuthProvider,
     signInWithEmailAndPassword,
+    signInWithPopup,
     signOut,
     onAuthStateChanged
 } from 'firebase/auth';
@@ -92,49 +95,82 @@ export class AuthApi extends BaseApi {
      */
     async login(email, password) {
         try {
-            await signInWithEmailAndPassword(auth, email, password);
+            const { user } = await signInWithEmailAndPassword(auth, email, password);
+            return await this.loadUser(user);
+        } catch (err) {
+            throw BaseApi.toApiError(err);
+        }
+    }
 
-            // Load user data from Firestore
-            const user = auth.currentUser;
-            if (!user) {
-                throw new Error('Login failed: no user');
+    /**
+     * Load an authenticated user's app profile and friendships.
+     * @param {import('firebase/auth').User} firebaseUser
+     * @returns {Promise<User>}
+     */
+    async loadUser(firebaseUser) {
+        const userDoc = await getDoc(doc(this.firestore, 'users', firebaseUser.uid));
+        if (!userDoc.exists()) {
+            throw BaseApi.toApiError({ code: 'not-found', message: 'User document not found' });
+        }
+
+        const data = userDoc.data();
+        const friendshipsSnap = await getDocs(query(
+            collection(this.firestore, 'friendships'),
+            where('users', 'array-contains', firebaseUser.uid)
+        ));
+
+        const friends = [];
+        friendshipsSnap.forEach(docSnap => {
+            const friendshipData = docSnap.data();
+            const otherUid = friendshipData.users.find(u => u !== firebaseUser.uid);
+            if (otherUid) {
+                friends.push({ id: otherUid, username: '' });
             }
+        });
 
+        for (const friend of friends) {
+            const profileDoc = await getDoc(doc(this.firestore, 'profiles', friend.id));
+            if (profileDoc.exists()) {
+                friend.username = profileDoc.data().username || '';
+            }
+        }
+
+        data.friends = friends;
+        return ModelFactory.user({
+            id: firebaseUser.uid,
+            ...data
+        });
+    }
+
+    /**
+     * Log in with Google, creating the app profile on first sign-in.
+     * @returns {Promise<User>} The authenticated user.
+     */
+    async loginWithGoogle() {
+        try {
+            const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
             const userDoc = await getDoc(doc(this.firestore, 'users', user.uid));
+
             if (!userDoc.exists()) {
-                throw BaseApi.toApiError({ code: 'not-found', message: 'User document not found' });
+                const username = googleUsername(user);
+                const friendCode = generateFriendCode();
+                const userData = {
+                    username,
+                    email: user.email || '',
+                    role: 'user',
+                    disabled: false,
+                    friendCode,
+                    settings: { theme: 'auto', useLocation: true },
+                    createdAt: new Date().toISOString()
+                };
+                const batch = writeBatch(this.firestore);
+                batch.set(doc(this.firestore, 'users', user.uid), userData);
+                batch.set(doc(this.firestore, 'profiles', user.uid), { username });
+                batch.set(doc(this.firestore, 'friendCodes', friendCode), { uid: user.uid });
+                await batch.commit();
             }
 
-            const data = userDoc.data();
-
-            // Load friendships
-            const friendshipsSnap = await getDocs(query(
-                collection(this.firestore, 'friendships'),
-                where('users', 'array-contains', user.uid)
-            ));
-
-            const friends = [];
-            friendshipsSnap.forEach(docSnap => {
-                const friendshipData = docSnap.data();
-                const otherUid = friendshipData.users.find(u => u !== user.uid);
-                if (otherUid) {
-                    friends.push({ id: otherUid, username: '' });
-                }
-            });
-
-            // Look up friend names
-            for (const friend of friends) {
-                const profileDoc = await getDoc(doc(this.firestore, 'profiles', friend.id));
-                if (profileDoc.exists()) {
-                    friend.username = profileDoc.data().username || '';
-                }
-            }
-
-            data.friends = friends;
-            return ModelFactory.user({
-                id: user.uid,
-                ...data
-            });
+            return await this.loadUser(user);
         } catch (err) {
             throw BaseApi.toApiError(err);
         }

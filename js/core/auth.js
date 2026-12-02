@@ -72,6 +72,17 @@ export async function login(email, password) {
 }
 
 /**
+ * Log in with a Google account.
+ * @returns {Promise<import('../models/User.js').User>}
+ */
+export async function loginWithGoogle() {
+    auth.user = null;
+    const user = await api.loginWithGoogle();
+    auth.user = user;
+    return user;
+}
+
+/**
  * Create a new account and log in.
  *
  * @param {string} username
