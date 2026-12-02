@@ -11,7 +11,13 @@
                 <hr>
                 <h6 class="mt-0">Location & Code</h6>
                 <div class="row">
-                    <div class="col-12 col-sm-6"><p><i class="bi bi-geo-alt"></i> {{ huddle.location }}</p></div>
+                    <div class="col-12 col-sm-6">
+                        <p>
+                            <i class="bi bi-geo-alt"></i>
+                            <a v-if="mapSearchUrl" :href="mapSearchUrl">{{ huddle.location }}</a>
+                            <span v-else>{{ huddle.location }}</span>
+                        </p>
+                    </div>
                     <div class="col-12 col-sm-6">
                         <p class="mb-0">Huddle Code: <strong>{{ huddle.code }}</strong></p>
                         <button class="btn btn-link btn-sm p-0 mt-1" @click="copyInviteLink" title="Copy invite link">
@@ -82,6 +88,11 @@ export default {
         /** Whether the current user is the huddle owner. */
         isOwner() {
             return this.huddle.isOwner(this.currentUser);
+        },
+        mapSearchUrl() {
+            const location = this.huddle.location?.trim();
+            if (!location || location.toLowerCase() === 'virtual') return null;
+            return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(location)}`;
         }
     },
 
