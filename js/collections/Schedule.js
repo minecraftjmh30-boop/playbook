@@ -126,4 +126,45 @@ export class Schedule {
         }
         return new Schedule(entries);
     }
+
+    /**
+     * Build a Schedule from an API response. Maps API field names to model fields:
+     * `label → mode`, `start → startTime`, `end → endTime`.
+     * @param {object} json - API response with an `entries` array.
+     * @returns {Schedule}
+     */
+    static fromApi(json) {
+        const entries = {};
+        if (json && Array.isArray(json.entries)) {
+            for (const entry of json.entries) {
+                const key = entry.date || entry.key;
+                if (key) {
+                    entries[key] = {
+                        mode: entry.label ?? entry.mode ?? 'free',
+                        startTime: entry.start ?? entry.startTime ?? '',
+                        endTime: entry.end ?? entry.endTime ?? ''
+                    };
+                }
+            }
+        }
+        return new Schedule(entries);
+    }
+
+    /**
+     * Convert this schedule to an API-compatible object (the reverse of fromApi).
+     * Returns an `entries` array with `date`, `label`, `start`, `end`.
+     * @returns {{entries: Array<{date: string, label: string, start: string, end: string}>}}
+     */
+    toApi() {
+        const entries = [];
+        for (const [key, entry] of Object.entries(this._entries)) {
+            entries.push({
+                date: key,
+                label: entry.mode,
+                start: entry.startTime,
+                end: entry.endTime
+            });
+        }
+        return { entries };
+    }
 }

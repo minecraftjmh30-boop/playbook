@@ -3,3 +3,12 @@
 /.idea/
 /.junie/
 /documents/
+.env
+firebase-service-account.json
+*.p12
+*.pem
+/.agents/
+/.claude/
+/.firebase/
+/.awb/
+/firestore-debug.log

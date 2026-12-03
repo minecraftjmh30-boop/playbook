@@ -1,6 +1,7 @@
 <template>
     <BaseModal :show="show" :title="title" @close="close">
-        <input type="text" class="form-control form-control-sm mb-3" placeholder="Search friends..." :value="searchQuery" @input="onSearch">
+        <label class="visually-hidden" :for="searchInputId">Search friends</label>
+        <input :id="searchInputId" type="text" class="form-control form-control-sm mb-3" placeholder="Search friends..." :value="searchQuery" @input="onSearch">
         <div v-if="friends.length === 0" class="text-muted text-center">
             No friends found. Add friends from your profile first.
         </div>
@@ -9,7 +10,7 @@
                 <span>{{ friend.name }}</span>
                 <span v-if="participantIds.includes(friend.id)" class="badge bg-success">Participant</span>
                 <span v-else-if="pendingIds.includes(friend.id)" class="badge bg-info">Pending</span>
-                <button v-else class="btn btn-sm btn-primary" @click="onInvite(friend.id)">Invite</button>
+                <button v-else class="btn btn-sm btn-primary" @click="inviteFriend(friend.id)">Invite</button>
             </li>
         </ul>
         <template #footer>
@@ -20,6 +21,8 @@
 
 <script>
 import BaseModal from './BaseModal.vue';
+
+let nextInviteFriendsModalId = 0;
 
 /**
  * Modal for inviting friends to a huddle.
@@ -45,8 +48,9 @@ export default {
             pendingIds: [],
             /** Current search query text. */
             searchQuery: '',
+            searchInputId: `invite-friends-search-${nextInviteFriendsModalId++}`,
             /** Callback invoked when inviting a friend. */
-            onInvite: null
+            inviteCallback: null
         };
     },
     computed: {
@@ -73,14 +77,14 @@ export default {
             this.friends = friends;
             this.participantIds = participantIds;
             this.pendingIds = pendingIds;
-            this.onInvite = onInvite;
+            this.inviteCallback = onInvite;
             this.searchQuery = '';
             this.show = true;
         },
         close() {
             this.show = false;
             this.searchQuery = '';
-            this.onInvite = null;
+            this.inviteCallback = null;
         },
         /** Handle search input changes. */
         onSearch(event) {
@@ -90,9 +94,9 @@ export default {
          * Handle inviting a friend.
          * @param {string} friendId - The ID of the friend to invite.
          */
-        onInvite(friendId) {
-            if (this.onInvite) {
-                this.onInvite(friendId);
+        inviteFriend(friendId) {
+            if (this.inviteCallback) {
+                this.inviteCallback(friendId);
             }
             this.$emit('invite', friendId);
         }

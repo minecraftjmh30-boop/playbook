@@ -1,0 +1,23 @@
+/// Animatable weather hero colors and gradient styles, with reduced-motion support.
+@property --hero-start {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: #2f6fed;
+}
+
+@property --hero-end {
+    syntax: '<color>';
+    inherits: false;
+    initial-value: #2f6fed;
+}
+
+.hero {
+    @include hero-gradient;
+    transition: --hero-start 0.6s ease, --hero-end 0.6s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .hero {
+        transition: none;
+    }
+}

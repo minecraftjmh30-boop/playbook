@@ -7,16 +7,17 @@ import { Message } from './Message.js';
 export class ChatMessage extends Message {
     /**
      * Create a chat message.
-     * @param {{user: string, text: string, time?: string}} data - Message data.
+     * @param {{user?: string, sender?: string, userName?: string, text: string, id?: string, sentAt?: string}} data - Message data.
      */
-    constructor({ user = 'Anonymous', ...rest } = {}) {
+    constructor({ user = null, sender = null, userName = null, ...rest } = {}) {
         super(rest);
-        this.user = user;
+        this.user = user ?? sender ?? 'Anonymous';
+        this.userName = userName;
     }
 
     /**
      * Check if this message was written by a specific user.
-     * Replaces the fragile `user.split(' ')[1]` hack in HuddleChat.
+     * `user` is the sender **ID**, so this works with string IDs.
      * @param {string} userId - The user ID to check against.
      * @returns {boolean} True if the message is from the user.
      */

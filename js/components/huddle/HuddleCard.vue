@@ -1,5 +1,5 @@
 <template>
-    <div class="col-md-4">
+    <div class="col-12 col-sm-6 col-lg-4">
         <div class="card mb-4">
             <div class="card-body">
                 <div class="d-flex justify-content-between align-items-start mb-2">
@@ -8,17 +8,18 @@
                 </div>
                 <p class="card-text text-muted">{{ huddle.description }}</p>
                 <div class="mb-2 small text-muted">
-                    <span>Participants: {{ huddle.participants ? huddle.participants.length : 1 }}</span>
-                    <span v-if="huddle.owner" class="ms-2">Owner: {{ huddle.owner }}</span>
+                    <span><i class="bi bi-geo-alt"></i> {{ huddle.location }}</span>
+                    <span class="ms-2"><i class="bi bi-people"></i> {{ huddle.participants ? huddle.participants.length : 0 }}</span>
+                    <span v-if="huddle.owner" class="ms-2">Owner: {{ huddle.nameOf(huddle.owner) }}</span>
                 </div>
-                <div class="d-flex justify-content-between">
+                <div class="d-flex flex-column flex-sm-row justify-content-sm-between gap-2">
                     <router-link :to="{ path: '/huddle', query: { id: huddle.id } }" class="btn btn-primary btn-sm">Go to Huddle</router-link>
-                    <div>
-                        <template v-if="currentUser && currentUser === huddle.owner">
-                            <button class="btn btn-warning btn-sm me-1" @click="$emit('edit', huddle)">Edit</button>
+                    <div class="d-flex justify-content-end gap-1">
+                        <template v-if="currentUser && huddle.isOwner(currentUser)">
+                            <button class="btn btn-warning btn-sm" @click="$emit('edit', huddle)">Edit</button>
                             <button class="btn btn-danger btn-sm" @click="$emit('delete', huddle.id)">Delete</button>
                         </template>
-                        <button v-else-if="currentUser && huddle.participants && huddle.participants.includes(currentUser)" class="btn btn-outline-danger btn-sm" @click="$emit('leave', huddle)">Leave</button>
+                        <button v-else-if="currentUser && huddle.isMember(currentUser)" class="btn btn-outline-danger btn-sm" @click="$emit('leave', huddle)">Leave</button>
                     </div>
                 </div>
             </div>
@@ -26,14 +27,30 @@
     </div>
 </template>
 
+<style scoped>
+.card-text {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+    overflow: hidden;
+}
+</style>
+
 <script>
+/**
+ * Displays a single huddle card with name, description, location,
+ * participant count, and owner. Shows action buttons based on the
+ * current user's role (owner gets Edit/Delete, member gets Leave).
+ */
 export default {
     name: 'HuddleCard',
     props: {
+        /** The Huddle model instance to display. */
         huddle: {
             type: Object,
             required: true
         },
+        /** Current user ID for permission checks. */
         currentUser: {
             type: String,
             default: null

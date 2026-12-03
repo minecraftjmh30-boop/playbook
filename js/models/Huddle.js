@@ -1,7 +1,6 @@
 /**
  * A group event that users join to coordinate a date.
  */
-import { toRaw } from 'vue';
 import { BaseModel } from './BaseModel.js';
 import { DateRange } from './DateRange.js';
 import { formatDate } from '../core/utils.js';
@@ -10,7 +9,7 @@ import { MessageCollection } from '../collections/MessageCollection.js';
 export class Huddle extends BaseModel {
     /**
      * @param {object} [data]
-     * @param {number} [data.id]
+     * @param {string} [data.id]
      * @param {string} [data.name]
      * @param {string} [data.description]
      * @param {string} [data.location]
@@ -23,19 +22,51 @@ export class Huddle extends BaseModel {
      * @param {Array} [data.messages]
      * @param {string|null} [data.startDate]
      * @param {string|null} [data.endDate]
+     * @param {Object<string, string>} [data.memberNames] - userId -> name map.
+     * @param {string} [data.createdAt] - ISO timestamp when the huddle was created.
+     * @param {string|null} [data.geo] - Geographic location string.
      */
     constructor({
-        id = null, name = '', description = '', location = 'Virtual', status = 'Online',
+        id = null, name = '', description = '', location = 'Virtual', status = 'Planning',
         code = Huddle.generateCode(), owner = null, participants = null,
         pendingInvites = [], selectedDates = [], messages = [],
-        startDate = null, endDate = null
+        startDate = null, endDate = null, memberNames = null, createdAt = null, geo = null
     } = {}) {
         super();
         Object.assign(this, { id, name, description, location, status, code, owner,
-            pendingInvites, selectedDates, startDate, endDate });
-        // One place to apply the default, so no more `participants || [owner]` everywhere
-        this.participants = participants ?? (owner ? [owner] : []);
+            pendingInvites, selectedDates, startDate, endDate, createdAt, geo });
+        this.participants = participants ?? [];
+        if (owner && !this.participants.includes(owner)) {
+            this.participants = [owner, ...this.participants];
+        }
+        this.memberNames = memberNames ?? {};
         this.messages = new MessageCollection(messages);
+    }
+
+    /**
+     * Build a Huddle from an API response object.
+     * @param {object} json - Raw JSON from the API.
+     * @returns {Huddle}
+     */
+    static fromApi(json) {
+        return new Huddle(json);
+    }
+
+    /**
+     * Return the display name for a user ID, falling back to 'Unknown user'.
+     * @param {string} userId
+     * @returns {string}
+     */
+    nameOf(userId) {
+        return this.memberNames[userId] || 'Unknown user';
+    }
+
+    /**
+     * Return a participant list suitable for display.
+     * @returns {{id: string, name: string}[]}
+     */
+    get participantList() {
+        return this.allParticipantIds.map(id => ({ id, name: this.nameOf(id) }));
     }
 
     /**
@@ -181,14 +212,15 @@ export class Huddle extends BaseModel {
 
     /**
      * Validate the editable fields (moved from CreateHuddlePage.validateForm).
-     * @returns {{name: string, description: string, location: string}} Error per field; empty string means valid.
+     * @returns {{name: string, description: string, location: string, timeFrame: string}} Error per field; empty string means valid.
      */
     validate() {
         return {
             name: !this.name.trim() ? 'Huddle name is required.'
                 : this.name.trim().length < 3 ? 'Name must be at least 3 characters.' : '',
             description: this.description.trim() ? '' : 'Description is required.',
-            location: this.location.trim() ? '' : 'Location is required.'
+            location: this.location.trim() ? '' : 'Location is required.',
+            timeFrame: this.timeFrame.isValid ? '' : 'End time cannot be before start time.'
         };
     }
 
@@ -200,25 +232,27 @@ export class Huddle extends BaseModel {
 
     /**
      * Clone this huddle, rebuilding the MessageCollection so methods are preserved.
-     * {@link BaseModel.clone} would turn the collection into a plain object via structuredClone.
+     * {@link BaseModel.clone} would turn the collection into a plain object via JSON round-trip.
      * @returns {Huddle}
      */
     clone() {
-        const raw = toRaw(this);
         return new Huddle({
-            id: raw.id,
-            name: raw.name,
-            description: raw.description,
-            location: raw.location,
-            status: raw.status,
-            code: raw.code,
-            owner: raw.owner,
-            participants: [...(raw.participants || [])],
-            pendingInvites: [...(raw.pendingInvites || [])],
-            selectedDates: [...(raw.selectedDates || [])],
-            messages: structuredClone(raw.messages.items),
-            startDate: raw.startDate,
-            endDate: raw.endDate
+            id: this.id,
+            name: this.name,
+            description: this.description,
+            location: this.location,
+            status: this.status,
+            code: this.code,
+            owner: this.owner,
+            participants: [...this.participants],
+            pendingInvites: [...this.pendingInvites],
+            selectedDates: [...this.selectedDates],
+            messages: JSON.parse(JSON.stringify(this.messages.items)),
+            startDate: this.startDate,
+            endDate: this.endDate,
+            memberNames: { ...this.memberNames },
+            createdAt: this.createdAt,
+            geo: this.geo
         });
     }
 }

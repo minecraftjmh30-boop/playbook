@@ -33,17 +33,6 @@ function sanitizeInput(input) {
 }
 
 /**
- * Set a cookie with a given name and value
- * @param {string} name - Cookie name
- * @param {string} value - Cookie value
- * @param {number} days - Number of days until expiration (default: 30)
- */
-function setCookie(name, value, days = 30) {
-    const expires = new Date(Date.now() + days * 864e5).toUTCString();
-    document.cookie = `${name}=${encodeURIComponent(value)}; expires=${expires}; path=/; SameSite=Lax`;
-}
-
-/**
  * Format a Date object to a date key string "YYYY-M-D"
  * @param {Date} date - Date object
  * @returns {string} Date key string
@@ -68,36 +57,6 @@ function isSameDay(dateOne, dateTwo) {
 }
 
 /**
- * Rebuild participants display array from participant IDs
- * @param {Array<string>} participantIds - Array of participant IDs
- * @returns {Array<object>} Array of {name, id} objects
- */
-function buildParticipantsDisplay(participantIds) {
-    return (participantIds || []).map(id => ({
-        name: id,
-        id: id
-    }));
-}
-
-/**
- * Get cookie value by name
- * @param {string} name - Cookie name
- * @returns {string|null} Cookie value or null if not found
- */
-function getCookie(name) {
-    const cookies = document.cookie.split(';');
-    const cookieName = `${name}=`;
-
-    for (const cookie of cookies) {
-        const trimmedCookie = cookie.trim();
-        if (trimmedCookie.startsWith(cookieName)) {
-            return decodeURIComponent(trimmedCookie.slice(cookieName.length));
-        }
-    }
-    return null;
-}
-
-/**
  * Detect the user's color scheme preference and return the Bootstrap theme value.
  * @returns {'dark'|'light'}
  */
@@ -106,29 +65,47 @@ function getTheme() {
 }
 
 /**
- * Map an email address to a user ID.
- * Used to convert the email entered during login to the internal user ID format.
- * @param {string} email - User email address
- * @returns {string|null} User ID or null if not found
+ * Trim a string and strip HTML tags, optionally enforcing a max length.
+ * Returns null if the value is not a string.
+ * @param {*} value - The value to check.
+ * @param {object} [opts] - Options.
+ * @param {number} [opts.max] - Maximum allowed length after cleaning.
+ * @returns {string|null} The cleaned string, or null if invalid.
  */
-function getUserIdByEmail(email) {
-    const userMap = {
-        'user1@example.com': 'User1',
-        'user2@example.com': 'User2',
-        'user3@example.com': 'User3',
-        'user4@example.com': 'User4'
-    };
-    return userMap[email.toLowerCase()] || null;
+function cleanText(value, opts) {
+    opts = opts || {};
+    if (typeof value !== 'string') return null;
+    let cleaned = value.trim().replace(/<[^>]*>/g, '');
+    if (opts.max !== undefined && cleaned.length > opts.max) return null;
+    return cleaned;
+}
+
+/**
+ * Check if a value matches the app's unpadded date-key format (YYYY-M-D).
+ * Month and day are not zero-padded.
+ * @param {*} value - The value to check.
+ * @returns {boolean} True if the value is a valid date key.
+ */
+function isDateKey(value) {
+    return typeof value === 'string' && /^\d{4}-\d{1,2}-\d{1,2}$/.test(value);
+}
+
+/**
+ * Check if a value matches the time format (HH:MM).
+ * @param {*} value - The value to check.
+ * @returns {boolean} True if the value is a valid time string.
+ */
+function isTime(value) {
+    return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
 
 export {
     formatDate,
     sanitizeInput,
-    setCookie,
-    getCookie,
     getDateKey,
     isSameDay,
-    buildParticipantsDisplay,
     getTheme,
-    getUserIdByEmail
+    cleanText,
+    isDateKey,
+    isTime
 };

@@ -1,15 +1,29 @@
 <template>
-    <section id="hero" class="bg-primary text-white py-5 mb-4">
-        <div class="container">
-            <h1 class="display-4">{{ weekday }}, {{ month }} {{ day }}, {{ year }}</h1>
-            <p class="lead">Week {{ week }} • {{ season }}</p>
+    <section id="hero" class="hero py-5 mb-4" :style="{ '--hero-start': gradient.start, '--hero-end': gradient.end }">
+        <div class="container d-flex flex-column flex-md-row justify-content-md-between align-items-md-center gap-3">
+            <div :class="`text-${gradient.startTone}`">
+                <h1 class="display-4">{{ weekday }}, {{ month }} {{ day }}, {{ year }}</h1>
+                <p class="lead mb-0">Week {{ week }} • {{ season }}</p>
+            </div>
+            <WeatherBadge :weather="weather" :loading="loading" :tone="gradient.endTone"></WeatherBadge>
         </div>
     </section>
 </template>
 
 <script>
+import WeatherBadge from './WeatherBadge.vue';
+
+/**
+ * Hero banner that displays the current date, week number, and season.
+ */
 export default {
     name: 'AppHero',
+    components: { WeatherBadge },
+    props: {
+        gradient: { type: Object, required: true },
+        weather: { type: Object, default: null },
+        loading: { type: Boolean, default: false }
+    },
     data() {
         const now = new Date();
         const day = now.getDate();

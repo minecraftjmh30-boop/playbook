@@ -2,6 +2,26 @@
  * Combines the schedules of several participants to show group availability.
  * Built once and reused across all calendar cells, replacing the per-cell rebuild.
  */
+const MINUTES_PER_DAY = 24 * 60;
+
+function minutesFromTime(time) {
+    const match = typeof time === 'string' ? /^([01]\d|2[0-3]):([0-5]\d)$/.exec(time) : null;
+    return match ? Number(match[1]) * 60 + Number(match[2]) : null;
+}
+
+/**
+ * Convert a participant's schedule bounds to minutes on a 24-hour timeline.
+ * Missing or invalid bounds represent an all-day entry.
+ * @param {{startTime?: string, endTime?: string}} detail
+ * @returns {[number, number]}
+ */
+export function availabilityRange(detail) {
+    const start = minutesFromTime(detail.startTime);
+    const end = minutesFromTime(detail.endTime);
+    if (start === null || end === null || end <= start) return [0, MINUTES_PER_DAY];
+    return [start, end];
+}
+
 export class ScheduleOverlay {
     /**
      * @param {Object<string, import('./Schedule.js').Schedule>} schedulesByUser -

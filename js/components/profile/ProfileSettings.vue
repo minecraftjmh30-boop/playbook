@@ -26,9 +26,14 @@ import { useRouter } from 'vue-router';
 import { ToastKey } from '../../core/keys.js';
 import UnifiedModal from '../modals/UnifiedModal.vue';
 
+/**
+ * Profile settings page with options to change username, password,
+ * reset password, logout, and remove account.
+ */
 export default {
     name: 'ProfileSettings',
     components: { UnifiedModal },
+    emits: ['logout'],
     setup() {
         const toast = inject(ToastKey);
         const router = useRouter();
@@ -42,12 +47,14 @@ export default {
         };
     },
     computed: {
+        /** Field config for the username change modal. */
         usernameFields() {
             return [
                 { id: 'newUsername', label: 'New Username', type: 'text', placeholder: 'Enter new username', required: true },
                 { id: 'currentPassword', label: 'Current Password', type: 'password', placeholder: 'Enter current password', required: true }
             ];
         },
+        /** Field config for the password change modal. */
         passwordFields() {
             return [
                 { id: 'currentPassword', label: 'Current Password', type: 'password', placeholder: 'Enter current password', required: true },
@@ -55,6 +62,7 @@ export default {
                 { id: 'confirmNewPassword', label: 'Confirm New Password', type: 'password', placeholder: 'Confirm new password', required: true }
             ];
         },
+        /** Field config for the password reset modal. */
         forgotFields() {
             return [
                 { id: 'resetCode', label: 'Reset Code', type: 'text', placeholder: 'Enter the code sent to your email', required: true },
@@ -64,10 +72,12 @@ export default {
         }
     },
     methods: {
+        /** Handle username change submission (simulated). */
         handleUsernameSubmit(values) {
             console.log('Username change requested:', values.newUsername);
             this.toast.success('Username change requested (simulated).');
         },
+        /** Handle password change submission with validation (simulated). */
         handlePasswordSubmit(values) {
             if (values.newPassword !== values.confirmNewPassword) {
                 this.toast.error('New passwords do not match.');
@@ -76,6 +86,7 @@ export default {
             console.log('Password change requested');
             this.toast.success('Password change requested (simulated).');
         },
+        /** Handle password reset submission with validation (simulated). */
         handleForgotSubmit(values) {
             if (values.resetNewPassword !== values.confirmResetNewPassword) {
                 this.toast.error('New passwords do not match.');
@@ -84,9 +95,9 @@ export default {
             console.log('Password reset requested with code:', values.resetCode);
             this.toast.success('Password reset requested (simulated).');
         },
+        /** Emit logout event to parent. */
         handleLogout() {
-            document.cookie = 'currentUser=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
-            this.router.push('/login');
+            this.$emit('logout');
         }
     },
 };

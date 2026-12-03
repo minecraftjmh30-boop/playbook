@@ -1,16 +1,42 @@
 <template>
-    <BaseModal :show="show" :title="title" @close="close">
+    <BaseModal :show="show" :title="title" dialog-class="modal-xl" @close="close">
         <div v-if="details.length === 0" class="text-muted text-center">
             No schedule data available for this date.
         </div>
-        <div v-else>
-            <div v-for="(detail, index) in details" :key="index" class="mb-2 p-2 border rounded">
-                <strong>{{ detail.participant }}</strong>
-                <span :class="['badge', modeBadgeClass(detail.mode)]">{{ detail.mode || 'undetermined' }}</span>
-                <span v-if="detail.startTime" class="ms-2">{{ detail.startTime }} - {{ detail.endTime }}</span>
-                <span v-else class="ms-2 text-muted">All Day</span>
+        <figure v-else class="availability-chart mb-0">
+            <div class="availability-chart__legend d-flex flex-wrap gap-3 mb-3" aria-hidden="true">
+                <span><span class="availability-chart__key availability-chart__key--free"></span>Free</span>
+                <span><span class="availability-chart__key availability-chart__key--busy"></span>Busy</span>
+                <span><span class="availability-chart__key availability-chart__key--other"></span>Other</span>
             </div>
-        </div>
+            <div class="availability-chart__scroll" role="region" tabindex="0" :aria-label="`Scrollable availability chart for ${title}`">
+                <div class="availability-chart__canvas" :style="{ height: chartHeight }">
+                    <canvas
+                        ref="availabilityChart"
+                        role="img"
+                        :aria-label="`Availability timeline for ${title}`"
+                    ></canvas>
+                </div>
+            </div>
+            <figcaption class="visually-hidden">
+                Availability from midnight through midnight. Exact participant statuses and hours are in the following table.
+            </figcaption>
+            <div class="table-responsive mt-3" role="region" tabindex="0" :aria-label="`${title} participant availability`">
+                <table class="table align-middle mb-0">
+                    <caption>{{ title }} participant availability</caption>
+                    <thead>
+                        <tr><th scope="col">Participant</th><th scope="col">Status</th><th scope="col">Hours</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr v-for="(detail, index) in details" :key="`${detail.participant}-${index}`">
+                            <th scope="row">{{ participantName(detail) }}</th>
+                            <td>{{ detail.mode || 'Undetermined' }}</td>
+                            <td>{{ availabilityLabel(detail) }}</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </figure>
         <template #footer>
             <button type="button" class="btn btn-secondary" @click="close">Close</button>
             <button v-if="canSelectDate" type="button" class="btn btn-primary" @click="togglePlanned">
@@ -21,7 +47,10 @@
 </template>
 
 <script>
+import { markRaw } from 'vue';
+import Chart from 'chart.js/auto';
 import BaseModal from './BaseModal.vue';
+import { availabilityRange } from '../../models/ScheduleOverlay.js';
 
 /**
  * Displays participant schedule details for a specific date.
@@ -49,25 +78,115 @@ export default {
             /** Whether the owner can toggle planned dates. */
             canSelectDate: false,
             /** Callback invoked when the owner toggles the date as planned. */
-            onTogglePlanned: null
+            onTogglePlanned: null,
+            chart: null
         };
     },
     computed: {
         /** Whether the current date is already in the planned dates list. */
         isPlanned() {
             return this.currentDateKey && this.selectedDates && this.selectedDates.includes(this.currentDateKey);
+        },
+        chartHeight() {
+            return `${Math.max(208, this.details.length * 52 + 56)}px`;
         }
     },
     emits: ['close'],
+    beforeUnmount() {
+        this.destroyChart();
+    },
     methods: {
-        /**
-         * CSS badge class for a schedule mode.
-         * @param {string} mode - 'free', 'busy', or 'off'.
-         */
-        modeBadgeClass(mode) {
-            if (mode === 'free') return 'bg-success';
-            if (mode === 'busy') return 'bg-danger';
-            return 'bg-secondary';
+        participantName(detail) {
+            return detail.name || detail.participant || 'Unknown participant';
+        },
+        formatTime(minutes) {
+            const hour = Math.floor(minutes / 60) % 24;
+            const minute = minutes % 60;
+            return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour < 12 ? 'AM' : 'PM'}`;
+        },
+        formatHour(minutes) {
+            const hour = Math.floor(minutes / 60) % 24;
+            return `${hour % 12 || 12}${hour < 12 ? 'am' : 'pm'}`;
+        },
+        availabilityLabel(detail) {
+            if (!detail.startTime || !detail.endTime) return 'All day';
+            const [start, end] = availabilityRange(detail);
+            return `${this.formatTime(start)}–${this.formatTime(end)}`;
+        },
+        modeColor(mode) {
+            const variables = {
+                free: ['--bs-success', '#198754'],
+                busy: ['--bs-danger', '#dc3545']
+            };
+            const [variable, fallback] = variables[mode] || ['--bs-secondary', '#6c757d'];
+            return getComputedStyle(document.documentElement).getPropertyValue(variable).trim() || fallback;
+        },
+        renderChart() {
+            const canvas = this.$refs.availabilityChart;
+            if (!canvas || !this.details.length) return;
+
+            this.destroyChart();
+            const chartStyles = getComputedStyle(canvas);
+            const textColor = chartStyles.getPropertyValue('--bs-body-color').trim() || chartStyles.color;
+            const gridColor = chartStyles.getPropertyValue('--bs-border-color').trim() || chartStyles.color;
+            this.chart = markRaw(new Chart(canvas, {
+                type: 'bar',
+                data: {
+                    labels: this.details.map(detail => this.participantName(detail)),
+                    datasets: [{
+                        label: 'Availability',
+                        data: this.details.map(detail => availabilityRange(detail)),
+                        backgroundColor: this.details.map(detail => this.modeColor(detail.mode)),
+                        borderRadius: 4,
+                        barThickness: 22
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    animation: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            callbacks: {
+                                label: context => {
+                                    const detail = this.details[context.dataIndex];
+                                    return `${detail.mode || 'Undetermined'} · ${this.availabilityLabel(detail)}`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'linear',
+                            position: 'top',
+                            min: 0,
+                            max: 1440,
+                            ticks: {
+                                stepSize: 240,
+                                autoSkip: false,
+                                color: textColor,
+                                font: { size: 14 },
+                                padding: 8,
+                                callback: value => this.formatHour(value)
+                            },
+                            grid: { color: gridColor }
+                        },
+                        y: {
+                            type: 'category',
+                            ticks: { color: textColor, autoSkip: false, font: { size: 14 } },
+                            grid: { display: false }
+                        }
+                    }
+                }
+            }));
+        },
+        destroyChart() {
+            if (this.chart) {
+                this.chart.destroy();
+                this.chart = null;
+            }
         },
         /**
          * Display the schedule overlay dialog.
@@ -87,8 +206,10 @@ export default {
             this.canSelectDate = canSelectDate;
             this.onTogglePlanned = onTogglePlanned;
             this.show = true;
+            this.$nextTick(() => requestAnimationFrame(() => this.renderChart()));
         },
         close() {
+            this.destroyChart();
             this.show = false;
             this.onTogglePlanned = null;
         },
@@ -102,3 +223,34 @@ export default {
     }
 };
 </script>
+
+<style scoped>
+.availability-chart__scroll {
+    overflow-x: auto;
+}
+
+.availability-chart__canvas {
+    min-width: 40rem;
+}
+
+.availability-chart__key {
+    display: inline-block;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-inline-end: 0.35rem;
+    border-radius: 0.2rem;
+    vertical-align: -0.05rem;
+}
+
+.availability-chart__key--free {
+    background-color: var(--bs-success);
+}
+
+.availability-chart__key--busy {
+    background-color: var(--bs-danger);
+}
+
+.availability-chart__key--other {
+    background-color: var(--bs-secondary);
+}
+</style>

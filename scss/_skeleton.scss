@@ -1,0 +1,14 @@
+/// Loading placeholder styles using the shared shimmer animation.
+
+.skeleton {
+    @include shimmer;
+    border-radius: $border-radius;
+}
+
+// Respect reduced motion preference — stop the animation and use a flat color.
+@media (prefers-reduced-motion: reduce) {
+    .skeleton {
+        animation: none;
+        background: var(--bs-secondary-bg);
+    }
+}
