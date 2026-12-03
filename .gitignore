@@ -10,3 +10,5 @@ firebase-service-account.json
 /.agents/
 /.claude/
 /.firebase/
+/.awb/
+/firestore-debug.log

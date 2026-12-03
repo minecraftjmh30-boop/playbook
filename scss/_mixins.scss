@@ -26,7 +26,7 @@
 
 /**
  * Hero gradient using CSS custom properties for smooth transitions.
- * Used in commit 26 for the weather-based hero background.
+ * Used by `.hero` to render the weather-based background.
  */
 @mixin hero-gradient {
     background: linear-gradient(90deg, var(--hero-start), var(--hero-end));
